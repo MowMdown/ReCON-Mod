@@ -118,13 +118,7 @@ class ReCON_Predator
 	float x;
 	float z;
 	float heading;   // degrees, 0 = north, clockwise
-	// 1.0.3 on: health 0-1, and what its AI is doing: behaviour is
-	// DayZAnimalBehaviourSlot (hunting, calm...), activity
-	// DayZAnimalBehaviourAction (charging, grazing...); -1 unknown.
-	float health = -1;
-	int behaviour = -1;
-	int activity = -1;
-	bool attacking;
+	float health = -1; // 1.0.3 on: 0-1
 };
 
 class ReCON_WorldEvent

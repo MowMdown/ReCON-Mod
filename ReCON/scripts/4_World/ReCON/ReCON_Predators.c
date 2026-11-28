@@ -63,15 +63,6 @@ class ReCON_Predators
 			if (p.heading < 0)
 				p.heading += 360;
 			p.health = a.GetHealth01("", "");
-			DayZAnimal da = DayZAnimal.Cast(a);
-			if (da)
-			{
-				DayZAnimalInputController ic = da.GetInputController();
-				if (ic)
-				{
-					p.attacking = ic.IsAttack();
-				}
-			}
 			list.Insert(p);
 		}
 	}

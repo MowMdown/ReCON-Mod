@@ -1,12 +1,53 @@
 // ReCON_PlacedObjects keeps the objects players placed, for the Live Map's Placed
 // objects layer: base building and pitched tents always (also ones from
 // before this mod version), and anything else once a player places it.
-// Who placed it, and when, is recorded at placing and saved with the object
-// (CF mod storage), so it survives a restart. An object picked up again (in
-// someone's inventory) isn't sent.
+// Who placed it, and when, is recorded at placing and survives a restart:
+// saved with the object through CF mod storage when CF is loaded, else in
+// ReCON_PlacerStore's file. An object picked up again (in someone's
+// inventory) isn't sent.
 class ReCON_PlacedObjects
 {
 	protected static ref array<EntityAI> s_All = new array<EntityAI>();
+
+	static array<EntityAI> All()
+	{
+		return s_All;
+	}
+
+	// Now is the unix time (UTC, seconds).
+	static int Now()
+	{
+		int y, m, d, hh, mm, ss;
+		GetYearMonthDayUTC(y, m, d);
+		GetHourMinuteSecondUTC(hh, mm, ss);
+		// Days since 1970-01-01 (Howard Hinnant's days_from_civil, y >= 0).
+		if (m <= 2)
+			y--;
+		int era = y / 400;
+		int yoe = y - era * 400;
+		int mp = m - 3;
+		if (m <= 2)
+			mp = m + 9;
+		int doy = (153 * mp + 2) / 5 + d - 1;
+		int doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+		int days = era * 146097 + doe - 719468;
+		return days * 86400 + hh * 3600 + mm * 60 + ss;
+	}
+
+	// Tick and Flush keep ReCON_PlacerStore's file up to date (without CF).
+	static void Tick(float dt)
+	{
+#ifndef CF_MODSTORAGE
+		ReCON_PlacerStore.Tick(dt);
+#endif
+	}
+
+	static void Flush()
+	{
+#ifndef CF_MODSTORAGE
+		ReCON_PlacerStore.Flush();
+#endif
+	}
 
 	static void Add(EntityAI e)
 	{
@@ -145,10 +186,14 @@ modded class ItemBase
 			m_ReCON_Placer = pb.GetIdentity().GetName();
 			m_ReCON_PlacerId = pb.GetIdentity().GetPlainId();
 		}
-		m_ReCON_PlacedAt = CF_Date.Now(true).GetTimestamp();
+		m_ReCON_PlacedAt = ReCON_PlacedObjects.Now();
 		ReCON_PlacedObjects.Add(this);
+#ifndef CF_MODSTORAGE
+		ReCON_PlacerStore.Changed();
+#endif
 	}
 
+#ifdef CF_MODSTORAGE
 	override void CF_OnStoreSave(CF_ModStorageMap storage)
 	{
 		super.CF_OnStoreSave(storage);
@@ -177,4 +222,138 @@ modded class ItemBase
 			ReCON_PlacedObjects.Add(this);
 		return true;
 	}
+#else
+	override void EEOnAfterLoad()
+	{
+		super.EEOnAfterLoad();
+		if (g_Game.IsDedicatedServer() && ReCON_PlacerStore.Apply(this))
+			ReCON_PlacedObjects.Add(this);
+	}
+#endif
 };
+
+#ifndef CF_MODSTORAGE
+class ReCON_PlacerEntry
+{
+	string pid; // persistent ID (ReCON_Vehicles.PersistentID)
+	string placer;
+	string placerId;
+	int placedAt;
+};
+
+class ReCON_PlacerFile
+{
+	ref array<ref ReCON_PlacerEntry> objects = new array<ref ReCON_PlacerEntry>();
+};
+
+// ReCON_PlacerStore keeps who placed each object, by persistent ID, in a
+// file of ReCON's own when CF isn't loaded; item saves stay vanilla. The
+// file is rewritten from the objects in the world, so ones gone are dropped:
+// first a minute after start (everything has loaded by then), then within
+// SAVE_EVERY seconds of a placing, and at shutdown.
+class ReCON_PlacerStore
+{
+	static const string FILE = "$profile:ReCON/placed.json";
+	static const float FIRST_SAVE = 60;
+	static const float SAVE_EVERY = 10;
+
+	protected static ref map<string, ref ReCON_PlacerEntry> s_Loaded;
+	protected static bool s_Dirty;
+	protected static bool s_Ready;
+	protected static float s_Since;
+	protected static float s_SavedAt;
+
+	protected static void Load()
+	{
+		if (s_Loaded)
+			return;
+		s_Loaded = new map<string, ref ReCON_PlacerEntry>();
+		if (!FileExist(FILE))
+			return;
+		ReCON_PlacerFile f = new ReCON_PlacerFile();
+		string err;
+		if (!JsonFileLoader<ReCON_PlacerFile>.LoadFile(FILE, f, err))
+		{
+			ReCON_Log.Info("couldn't read " + FILE + ": " + err);
+			return;
+		}
+		foreach (ReCON_PlacerEntry e : f.objects)
+		{
+			if (e && e.pid != "")
+				s_Loaded.Set(e.pid, e);
+		}
+	}
+
+	// Apply gives a loaded object who placed it; false if no one is known.
+	static bool Apply(ItemBase ib)
+	{
+		Load();
+		string pid = ReCON_Vehicles.PersistentID(ib);
+		if (pid == "")
+			return false;
+		ReCON_PlacerEntry e = s_Loaded.Get(pid);
+		if (!e || e.placerId == "")
+			return false;
+		ib.m_ReCON_Placer = e.placer;
+		ib.m_ReCON_PlacerId = e.placerId;
+		ib.m_ReCON_PlacedAt = e.placedAt;
+		return true;
+	}
+
+	static void Changed()
+	{
+		s_Dirty = true;
+	}
+
+	static void Tick(float dt)
+	{
+		if (!g_Game.IsDedicatedServer())
+			return;
+		s_Since += dt;
+		if (!s_Ready)
+		{
+			if (s_Since < FIRST_SAVE)
+				return;
+			s_Ready = true;
+			s_Dirty = true;
+		}
+		if (s_Dirty && s_Since - s_SavedAt >= SAVE_EVERY)
+			Save();
+	}
+
+	// Flush saves a placing not yet saved (at shutdown).
+	static void Flush()
+	{
+		if (s_Ready && s_Dirty)
+			Save();
+	}
+
+	protected static void Save()
+	{
+		Load();
+		s_Dirty = false;
+		s_SavedAt = s_Since;
+		ReCON_PlacerFile f = new ReCON_PlacerFile();
+		foreach (EntityAI ent : ReCON_PlacedObjects.All())
+		{
+			ItemBase ib = ItemBase.Cast(ent);
+			if (!ib || ib.m_ReCON_PlacerId == "")
+				continue;
+			string pid = ReCON_Vehicles.PersistentID(ib);
+			if (pid == "")
+				continue;
+			ReCON_PlacerEntry e = new ReCON_PlacerEntry();
+			e.pid = pid;
+			e.placer = ib.m_ReCON_Placer;
+			e.placerId = ib.m_ReCON_PlacerId;
+			e.placedAt = ib.m_ReCON_PlacedAt;
+			f.objects.Insert(e);
+		}
+		if (!FileExist(ReCON_Config.DIR))
+			MakeDirectory(ReCON_Config.DIR);
+		string err;
+		if (!JsonFileLoader<ReCON_PlacerFile>.SaveFile(FILE, f, err))
+			ReCON_Log.Info("couldn't write " + FILE + ": " + err);
+	}
+};
+#endif

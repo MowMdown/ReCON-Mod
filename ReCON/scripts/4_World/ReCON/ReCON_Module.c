@@ -1,10 +1,12 @@
 // ReCON_Module runs on the server only. Every intervalMs it sends ReCON the
 // state of every online player and runs the commands ReCON answers with.
 // One request is in flight at a time: a slow ReCON slows the syncs down
-// rather than piling them up.
-[CF_RegisterModule(ReCON_Module)]
-class ReCON_Module : CF_ModuleWorld
+// rather than piling them up. MissionServer (5_Mission) makes the one
+// instance and drives it.
+class ReCON_Module
 {
+	protected static ref ReCON_Module s_Instance;
+
 	protected ref ReCON_Config m_Config;
 	protected string m_Password;
 	protected RestContext m_Rest;
@@ -61,26 +63,20 @@ class ReCON_Module : CF_ModuleWorld
 
 	static const int MAX_QUEUED = 200;
 
+	// Get is the server's instance; null on clients.
 	static ReCON_Module Get()
 	{
-		return CF_Modules<ReCON_Module>.Get();
+		return s_Instance;
 	}
 
-	override void OnInit()
+	static void Create()
 	{
-		super.OnInit();
-		if (!g_Game.IsDedicatedServer())
-			return;
-		EnableMissionStart();
-		EnableUpdate();
-		EnableClientDisconnect();
+		if (!s_Instance && g_Game.IsDedicatedServer())
+			s_Instance = new ReCON_Module();
 	}
 
-	override void OnMissionStart(Class sender, CF_EventArgs args)
+	void OnMissionStart()
 	{
-		super.OnMissionStart(sender, args);
-		if (!g_Game.IsDedicatedServer())
-			return;
 		m_Config = ReCON_Config.Load();
 		m_IntervalMs = m_Config.intervalMs;
 		m_Password = m_Config.RconPassword();
@@ -109,15 +105,10 @@ class ReCON_Module : CF_ModuleWorld
 		ReCON_Log.Info("sending player data to " + m_Config.url + " every " + m_IntervalMs + " ms");
 	}
 
-	override void OnUpdate(Class sender, CF_EventArgs args)
+	void OnUpdate(float dt)
 	{
-		super.OnUpdate(sender, args);
 		if (!m_Enabled)
 			return;
-		CF_EventUpdateArgs update = CF_EventUpdateArgs.Cast(args);
-		float dt = 0;
-		if (update)
-			dt = update.DeltaTime;
 		m_SinceStart += dt;
 		if (m_Tiers && !m_Tiers.IsDone())
 			m_Tiers.Step();
@@ -137,15 +128,13 @@ class ReCON_Module : CF_ModuleWorld
 		Send();
 	}
 
-	override void OnClientDisconnect(Class sender, CF_EventArgs args)
+	// OnClientDisconnect forgets a player's session kills and deaths (SteamID64).
+	void OnClientDisconnect(string steamId)
 	{
-		super.OnClientDisconnect(sender, args);
-		CF_EventPlayerDisconnectedArgs dc = CF_EventPlayerDisconnectedArgs.Cast(args);
-		if (dc && dc.UID != "")
-		{
-			m_Kills.Remove(dc.UID);
-			m_Deaths.Remove(dc.UID);
-		}
+		if (steamId == "")
+			return;
+		m_Kills.Remove(steamId);
+		m_Deaths.Remove(steamId);
 	}
 
 	protected void Send()

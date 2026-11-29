@@ -5,7 +5,7 @@ class CfgPatches
 		units[] = {};
 		weapons[] = {};
 		requiredVersion = 0.1;
-		requiredAddons[] = {"DZ_Data", "DZ_Scripts", "JM_CF_Scripts"};
+		requiredAddons[] = {"DZ_Data", "DZ_Scripts"};
 	};
 };
 
@@ -17,11 +17,12 @@ class CfgMods
 		name = "ReCON";
 		author = "MowMdown";
 		// Monetized servers need Bohemia Interactive's approval: see NOTICE.
-		version = "1.0.4";
-		// CF mod storage: who placed an object is saved with it (ReCON_Placed.c).
+		version = "1.0.5";
+		// CF is optional. When it is loaded, who placed an object is saved with
+		// it through CF mod storage (ReCON_Placed.c), which uses this version.
 		storageVersion = 1;
 		type = "mod";
-		dependencies[] = {"Game", "World"};
+		dependencies[] = {"Game", "World", "Mission"};
 
 		class defs
 		{
@@ -34,6 +35,11 @@ class CfgMods
 			{
 				value = "";
 				files[] = {"ReCON/scripts/4_World"};
+			};
+			class missionScriptModule
+			{
+				value = "";
+				files[] = {"ReCON/scripts/5_Mission"};
 			};
 		};
 	};

@@ -15,7 +15,7 @@ talks to and the map pictures are documented in
 
 | Path | Contents |
 |---|---|
-| `ReCON/` | The DayZ mod (Enforce script, built on CF), packed into `@ReCON/addons/ReCON.pbo` |
+| `ReCON/` | The DayZ mod (Enforce script, no other mods needed), packed into `@ReCON/addons/ReCON.pbo` |
 | `cmd/pbo/`, `pbo/` | The packer that builds `@ReCON/addons/ReCON.pbo` (see Build) |
 | `.github/workflows/build.yml` | Builds and tests on every push; a `v*` tag publishes a release |
 
@@ -33,8 +33,9 @@ on the world (weather, the in-game date and time).
 
 - **Server-side only.** It loads with `-servermod`, so players download
   nothing and no keys are needed.
-- **Needs [Community Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1559212036)**
-  (CF), loaded with `-mod` or `-servermod`, before ReCON-Mod.
+- **Needs no other mods.** It also works alongside [Community Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1559212036)
+  (CF): with CF loaded, who placed an object is saved through CF mod
+  storage; without it, in `ReCON/placed.json` in the profile folder.
 - **Talks to ReCON over HTTP.** The mod posts to ReCON's web port, and
   ReCON's reply carries the commands to run. The game server needs no
   open ports, but it must be able to reach ReCON.
@@ -78,9 +79,9 @@ work:
 
 ## Install
 
-1. Put the `@ReCON` folder in the server folder, next to `@CF`.
-2. Add it to the server's command line after CF:
-   `-servermod=@CF;@ReCON` (or keep CF in `-mod=` if the players load it).
+1. Put the `@ReCON` folder in the server folder.
+2. Add it to the server's command line: `-servermod=@ReCON` (with CF,
+   `-servermod=@CF;@ReCON`, or keep CF in `-mod=` if the players load it).
 3. Start the server once. The mod writes `ReCON/ReCON.json` in the server's
    profile folder (`-profiles=`) and logs `[ReCON] wrote the default settings`.
 4. Set `url` to ReCON's address as the game server reaches it, then restart.
@@ -143,7 +144,7 @@ Map), the next sync's `vehicleDetails` has that vehicle's damage zones
 
 From recon-mod 1.0.1:
 
-- **Placed objects** (`placed`, every 30 s, with `placedSent`): base building and pitched tents (always), and anything a player places: `id`, `pid` (persistent ID), `type`, `kind` (`base`, `tent`, `storage`, `trap` or `other`), `name`, `x`, `z`, `health` (0-1), and who placed it and when (`placer`, `placerId`, `placedAt`; recorded at placing and saved with the object through CF mod storage, so it survives restarts; empty for objects placed before 1.0.1). The reply's `watchPlaced` (ids) has the next sync's `placedDetails` carry an object's damage zones and items.
+- **Placed objects** (`placed`, every 30 s, with `placedSent`): base building and pitched tents (always), and anything a player places: `id`, `pid` (persistent ID), `type`, `kind` (`base`, `tent`, `storage`, `trap` or `other`), `name`, `x`, `z`, `health` (0-1), and who placed it and when (`placer`, `placerId`, `placedAt`; recorded at placing and kept across restarts (CF mod storage with CF, else `ReCON/placed.json`); empty for objects placed before 1.0.1). The reply's `watchPlaced` (ids) has the next sync's `placedDetails` carry an object's damage zones and items.
 - **`removeEntity`** (`text`: persistent ID, `stat`: class): removes that vehicle or placed object only if both match (a vehicle's crew is put out first); `it's already gone` when there's no such thing.
 - **A death's inventory**: a player's kill event carries `inventory`, what they had as they died.
 - **`restore`** (on a player; `items`: the items, in the inventory's shape; from 1.0.2, `text` as JSON is still read when there is no `items`): makes them with their attachments and contents, condition, quantity (rounds for a magazine) and wetness: into a free slot, else their inventory, else the ground at their feet. Classes the server doesn't have are skipped and named in the result. `spawnAt` (`text`: a class from the item list, `value`: 1 to 20, `x`, `z`) spawns at a spot on the map: items in a row on the ground, a vehicle whole, facing north (a boat on the water at sea level if the spot is sea), animals in a row 1.5 m apart (recon-mod 0.0.1k on).

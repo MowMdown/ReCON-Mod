@@ -27,7 +27,7 @@ DAYZ, ENFUSION, and BOHEMIA INTERACTIVE are trademarks of Bohemia Interactive a.
 
 Community Framework (CF), by Jacob_Mango and Arkensor
 
-Community Framework is an external dependency used by ReCON-Mod. It is loaded separately alongside ReCON-Mod and is not included in this repository.
+Community Framework is an optional mod ReCON-Mod works with when a server loads it. It is loaded separately and is not included in this repository.
 
 Community Framework is licensed under the GNU Lesser General Public License, version 2.1 (LGPL-2.1). Its license and applicable obligations remain independent of ReCON-Mod's MIT License.
 

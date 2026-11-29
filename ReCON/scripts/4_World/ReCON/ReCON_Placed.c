@@ -7,10 +7,14 @@
 // inventory) isn't sent.
 class ReCON_PlacedObjects
 {
-	protected static ref array<EntityAI> s_All = new array<EntityAI>();
+	protected static ref array<EntityAI> s_All;
 
+	// All is every object kept; made on first use (a static initializer
+	// may not have run yet, e.g. on a fresh world).
 	static array<EntityAI> All()
 	{
+		if (!s_All)
+			s_All = new array<EntityAI>();
 		return s_All;
 	}
 
@@ -47,15 +51,15 @@ class ReCON_PlacedObjects
 
 	static void Add(EntityAI e)
 	{
-		if (g_Game.IsDedicatedServer() && e && s_All.Find(e) < 0)
-			s_All.Insert(e);
+		if (g_Game.IsDedicatedServer() && e && All().Find(e) < 0)
+			All().Insert(e);
 	}
 
 	static void Remove(EntityAI e)
 	{
-		int i = s_All.Find(e);
+		int i = All().Find(e);
 		if (i >= 0)
-			s_All.Remove(i);
+			All().Remove(i);
 	}
 
 	// Kind is base, tent, storage, trap or other.
@@ -86,7 +90,8 @@ class ReCON_PlacedObjects
 
 	static void Read(array<ref ReCON_Placed> list)
 	{
-		foreach (EntityAI e : s_All)
+		array<EntityAI> all = All();
+		foreach (EntityAI e : all)
 		{
 			if (!Shown(e))
 				continue;
@@ -115,7 +120,8 @@ class ReCON_PlacedObjects
 	// zones; null when it is gone.
 	static ReCON_PlacedDetail Detail(int id)
 	{
-		foreach (EntityAI e : s_All)
+		array<EntityAI> all = All();
+		foreach (EntityAI e : all)
 		{
 			if (!e || e.GetID() != id)
 				continue;
@@ -142,7 +148,8 @@ class ReCON_PlacedObjects
 	{
 		if (pid == "")
 			return null;
-		foreach (EntityAI e : s_All)
+		array<EntityAI> all = All();
+		foreach (EntityAI e : all)
 		{
 			if (e && ReCON_Vehicles.PersistentID(e) == pid)
 				return e;
@@ -332,7 +339,8 @@ class ReCON_PlacerStore
 		s_Dirty = false;
 		s_SavedAt = s_Since;
 		ReCON_PlacerFile f = new ReCON_PlacerFile();
-		foreach (EntityAI ent : ReCON_PlacedObjects.All())
+		array<EntityAI> all = ReCON_PlacedObjects.All();
+		foreach (EntityAI ent : all)
 		{
 			ItemBase ib = ItemBase.Cast(ent);
 			if (!ib || ib.m_ReCON_PlacerId == "")

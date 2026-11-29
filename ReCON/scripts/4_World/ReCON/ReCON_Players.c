@@ -50,6 +50,9 @@ class ReCON_Players
 		s.brokenLegs = p.GetBrokenLegs();
 		s.unconscious = p.IsUnconscious();
 		s.restrained = p.IsRestrained();
+		s.god = !p.GetAllowDamage();
+		s.aiIgnore = p.m_ReCON_AIIgnore;
+		s.frozen = p.m_ReCON_Frozen;
 
 		EntityAI hands = p.GetItemInHands();
 		if (hands)

@@ -36,6 +36,24 @@ class ReCON_Actions
 			ReCON_Log.Info(c.action + " " + c.text + ": " + ResultText(r));
 			return r;
 		}
+		if (c.action == "broadcast")
+		{
+			r.count = Broadcast(c.title, c.text, c.seconds);
+			r.ok = r.count >= 0;
+			if (!r.ok)
+				r.error = "no message";
+			ReCON_Log.Info(c.action + " to " + r.count + ": " + ResultText(r));
+			return r;
+		}
+		if (c.action == "cleanup")
+		{
+			int found;
+			r.error = ReCON_Cleanup.Run(c, found, r.found);
+			r.count = found;
+			r.ok = r.error == "";
+			ReCON_Log.Info(c.action + " (" + c.value + "): " + found + ", " + ResultText(r));
+			return r;
+		}
 		if (ReCON_WorldControl.IsWorldAction(c.action))
 		{
 			r.error = ReCON_WorldControl.Run(c);
@@ -67,6 +85,7 @@ class ReCON_Actions
 				break;
 			case "kill":
 				p.m_ReCON_AdminKill = true;
+				p.SetAllowDamage(true); // god mode would keep them alive
 				p.SetHealth(0);
 				break;
 			case "teleport":
@@ -106,12 +125,29 @@ class ReCON_Actions
 			case "condition":
 				err = SetCondition(p, c.text.ToInt(), (int)c.value);
 				break;
+			case "god":
+				p.SetAllowDamage(c.value == 0);
+				break;
+			case "aiIgnore":
+				p.m_ReCON_AIIgnore = c.value != 0;
+				break;
+			case "freeze":
+				err = Freeze(p, c.value != 0);
+				break;
+			case "cure":
+				err = Cure(p, c.text, (int)c.value);
+				break;
+			case "curse":
+				err = Curse(p, c.text);
+				break;
 			default:
 				err = "unknown action " + c.action;
 				break;
 		}
 		r.ok = err == "";
 		r.error = err;
+		if (r.ok && c.notice != "" && p && p.GetIdentity())
+			NotificationSystem.SendNotificationToPlayerIdentityExtended(p.GetIdentity(), 5, "Admin", c.notice);
 		ReCON_Log.Info(c.action + " " + c.steamId + ": " + ResultText(r));
 		return r;
 	}
@@ -154,6 +190,161 @@ class ReCON_Actions
 			p.SetAllowDamage(false);
 	}
 
+	// Freeze holds them where they stand (HoldFrozen puts them back), or
+	// lets them go. A server mod can't stop their keys, only move them back.
+	static string Freeze(PlayerBase p, bool on)
+	{
+		if (on && p.IsInVehicle())
+			return "they are in a vehicle";
+		p.m_ReCON_Frozen = on;
+		p.m_ReCON_FrozenAt = p.GetPosition();
+		if (on && Frozen().Find(p) < 0)
+			Frozen().Insert(p);
+		return "";
+	}
+
+	// Frozen is the players held; made on first use (like ReCON_PlacedObjects.All).
+	protected static ref array<PlayerBase> s_Frozen;
+	protected static array<PlayerBase> Frozen()
+	{
+		if (!s_Frozen)
+			s_Frozen = new array<PlayerBase>();
+		return s_Frozen;
+	}
+
+	// HoldFrozen puts frozen players who moved back where they were frozen
+	// (ReCON_Module calls it a few times a second).
+	static void HoldFrozen()
+	{
+		array<PlayerBase> frozen = Frozen();
+		for (int i = frozen.Count() - 1; i >= 0; i--)
+		{
+			PlayerBase p = frozen[i];
+			if (!p || !p.m_ReCON_Frozen || !p.IsAlive() || !p.GetIdentity())
+			{
+				if (p)
+					p.m_ReCON_Frozen = false;
+				frozen.Remove(i);
+				continue;
+			}
+			if (vector.DistanceSq(p.GetPosition(), p.m_ReCON_FrozenAt) > 0.04)
+				p.SetPosition(p.m_ReCON_FrozenAt);
+		}
+	}
+
+	// Cure takes away one ailment: bleeding (every wound), broken legs,
+	// knocked out, restrained (the restraints are deleted), or one illness
+	// (its eAgents bit).
+	static string Cure(PlayerBase p, string what, int agent)
+	{
+		bool allowDamage = p.GetAllowDamage();
+		if (!allowDamage)
+			p.SetAllowDamage(true);
+		string err;
+		switch (what)
+		{
+			case "bleeding":
+				if (p.GetBleedingManagerServer())
+					p.GetBleedingManagerServer().RemoveAllSources();
+				break;
+			case "legs":
+				array<string> legZones = {"LeftLeg", "RightLeg", "LeftFoot", "RightFoot"};
+				foreach (string zone : legZones)
+					p.SetHealth(zone, "Health", p.GetMaxHealth(zone, "Health"));
+				p.SetBrokenLegs(eBrokenLegs.NO_BROKEN_LEGS);
+				break;
+			case "unconscious":
+				p.SetHealth("", "Shock", p.GetMaxHealth("", "Shock"));
+				if (p.IsUnconscious())
+					DayZPlayerSyncJunctures.SendPlayerUnconsciousness(p, false);
+				break;
+			case "restrained":
+				if (!p.IsRestrained())
+					break;
+				EntityAI cuffs = p.GetItemInHands();
+				if (cuffs)
+					cuffs.Delete();
+				p.SetRestrained(false);
+				break;
+			case "illness":
+				if (agent <= 0)
+					err = "pick an illness";
+				else
+					p.RemoveAgent(agent);
+				break;
+			default:
+				err = "unknown ailment " + what;
+				break;
+		}
+		if (!allowDamage)
+			p.SetAllowDamage(false);
+		return err;
+	}
+
+	// Curse hurts them on purpose: bleed (one more cut each time), legs
+	// (broken), knockout (shock to 0, so they wake the usual way). Not in
+	// god mode.
+	static string Curse(PlayerBase p, string what)
+	{
+		if (!p.GetAllowDamage())
+			return "they are in god mode";
+		string err;
+		switch (what)
+		{
+			case "bleed":
+				BleedingSourcesManagerServer bm = p.GetBleedingManagerServer();
+				if (!bm)
+				{
+					err = "they can't bleed";
+					break;
+				}
+				// Bleeding zones (BleedingSourcesManagerBase.Init); one that
+				// already bleeds is skipped.
+				array<string> spots = {"LeftForeArm", "RightForeArm", "LeftArm", "RightArm", "LeftLeg", "RightLeg",
+					"LeftUpLeg", "RightUpLeg", "LeftShoulder", "RightShoulder", "Spine1", "Spine2", "Pelvis", "LeftFoot", "RightFoot"};
+				int start = Math.RandomInt(0, spots.Count());
+				bool cut;
+				for (int i = 0; i < spots.Count() && !cut; i++)
+					cut = bm.AttemptAddBleedingSourceBySelection(spots[(start + i) % spots.Count()]);
+				if (!cut)
+					err = "they can't take another cut";
+				break;
+			case "legs":
+				p.SetBrokenLegs(eBrokenLegs.BROKEN_LEGS);
+				break;
+			case "knockout":
+				p.SetHealth("", "Shock", 0);
+				break;
+			default:
+				err = "unknown curse " + what;
+				break;
+		}
+		return err;
+	}
+
+	// Broadcast shows a message on everyone's screen; how many got it (-1:
+	// no message).
+	static int Broadcast(string title, string text, float seconds)
+	{
+		if (text == "")
+			return -1;
+		if (title == "")
+			title = "Server";
+		if (seconds <= 0)
+			seconds = 8;
+		array<Man> men = new array<Man>();
+		g_Game.GetPlayers(men);
+		int n;
+		foreach (Man man : men)
+		{
+			if (!man.GetIdentity())
+				continue;
+			NotificationSystem.SendNotificationToPlayerIdentityExtended(man.GetIdentity(), seconds, title, text);
+			n++;
+		}
+		return n;
+	}
+
 	// Dry makes them and everything they carry (clothes first of all: wet
 	// clothes are what chill them) bone dry.
 	static void Dry(PlayerBase p)
@@ -182,7 +373,7 @@ class ReCON_Actions
 	// clothing and containers; what doesn't fit goes on the ground) or, by
 	// default, on the ground a metre or so in front of them, a little apart.
 	// A vehicle is one, whole, 8 m in front of them and facing their way;
-	// animals go on the ground 4 m in front of them, 1.5 m apart.
+	// animals and infected go on the ground 4 m in front of them, 1.5 m apart.
 	static string Spawn(PlayerBase p, string type, float count, string where)
 	{
 		if (!ReCON_Catalog.Spawnable(type))
@@ -195,7 +386,7 @@ class ReCON_Actions
 		if (n > 20)
 			n = 20;
 		EntityAI e;
-		if (g_Game.IsKindOf(type, "AnimalBase"))
+		if (IsCreature(type))
 		{
 			vector dir = p.GetDirection();
 			dir[1] = 0;
@@ -378,7 +569,7 @@ class ReCON_Actions
 			n = 1;
 		if (n > 20)
 			n = 20;
-		bool animal = g_Game.IsKindOf(type, "AnimalBase");
+		bool animal = IsCreature(type);
 		float gap = 0.4;
 		if (animal)
 			gap = 1.5;
@@ -401,7 +592,14 @@ class ReCON_Actions
 		return "";
 	}
 
-	// SpawnAnimal makes one animal of type at at, its AI running (without
+	// IsCreature says whether type is an animal or an infected: spawned on
+	// the ground with its AI (SpawnAnimal).
+	static bool IsCreature(string type)
+	{
+		return g_Game.IsKindOf(type, "AnimalBase") || g_Game.IsKindOf(type, "ZombieBase");
+	}
+
+	// SpawnAnimal makes one animal (or infected) of type at at, its AI running (without
 	// ECE_INITAI it would stand there frozen).
 	static EntityAI SpawnAnimal(string type, vector at)
 	{

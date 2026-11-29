@@ -62,6 +62,14 @@ class ReCON_Module
 	protected int m_CatalogNext;
 
 	static const int MAX_QUEUED = 200;
+	// Frozen players are put back this often (seconds).
+	static const float HOLD_EVERY = 0.25;
+	protected float m_SinceHold;
+	// The last hit queued, so a burst (pellets, a zombie's swings) from the
+	// same source in under a second adds up in one event.
+	protected ref ReCON_Event m_LastHit;
+	protected EntityAI m_LastHitSource;
+	protected int m_LastHitAt;
 
 	// Get is the server's instance; null on clients.
 	static ReCON_Module Get()
@@ -110,6 +118,12 @@ class ReCON_Module
 		if (!m_Enabled)
 			return;
 		m_SinceStart += dt;
+		m_SinceHold += dt;
+		if (m_SinceHold >= HOLD_EVERY)
+		{
+			m_SinceHold = 0;
+			ReCON_Actions.HoldFrozen();
+		}
 		if (m_Tiers && !m_Tiers.IsDone())
 			m_Tiers.Step();
 		if (m_InFlight)
@@ -280,6 +294,7 @@ class ReCON_Module
 		}
 		m_WantPlaces = reply.wantPlaces;
 		m_WantTiers = reply.wantTiers;
+		ReCON_Raid.s_On = reply.raidAlerts;
 		if (m_WantTiers && !m_Tiers)
 			m_Tiers = new ReCON_Tiers();
 		m_WantMission.Clear();
@@ -427,6 +442,77 @@ class ReCON_Module
 			e.killer = e.victim;
 			e.killerName = e.victimName;
 		}
+		m_Events.Insert(e);
+		while (m_Events.Count() > MAX_QUEUED)
+			m_Events.Remove(0);
+	}
+
+	// OnHit queues a "hit" event for a player who was hurt.
+	void OnHit(PlayerBase victim, TotalDamageResult damage, EntityAI source, string zone, string ammo)
+	{
+		if (!m_Enabled || !damage || !victim.GetIdentity())
+			return;
+		float health = damage.GetDamage("", "Health");
+		float blood = damage.GetDamage("", "Blood");
+		float shock = damage.GetDamage("", "Shock");
+		if (health <= 0 && blood <= 0 && shock <= 0)
+			return;
+		int now = g_Game.GetTime();
+		if (m_LastHit && m_Events.Find(m_LastHit) >= 0 && m_LastHitSource == source && now - m_LastHitAt < 1000 && m_LastHit.victim == victim.GetIdentity().GetPlainId())
+		{
+			m_LastHit.damage = m_LastHit.damage + health;
+			m_LastHit.bloodLoss = m_LastHit.bloodLoss + blood;
+			m_LastHit.shock = m_LastHit.shock + shock;
+			m_LastHit.health = victim.GetHealth("", "Health");
+			m_LastHitAt = now;
+			return;
+		}
+		ReCON_Event e = new ReCON_Event();
+		e.type = "hit";
+		e.at = (int)m_SinceStart;
+		vector pos = victim.GetPosition();
+		e.x = pos[0];
+		e.y = pos[1];
+		e.z = pos[2];
+		e.victim = victim.GetIdentity().GetPlainId();
+		e.victimName = victim.GetIdentity().GetName();
+		e.zone = zone;
+		e.ammo = ammo;
+		e.damage = health;
+		e.bloodLoss = blood;
+		e.shock = shock;
+		e.health = victim.GetHealth("", "Health");
+		if (source)
+		{
+			PlayerBase by = PlayerBase.Cast(source.GetHierarchyRootPlayer());
+			if (!by)
+			{
+				Transport t = Transport.Cast(source);
+				if (t)
+					by = PlayerBase.Cast(t.CrewMember(0));
+			}
+			if (by && by != victim && by.GetIdentity())
+			{
+				e.killer = by.GetIdentity().GetPlainId();
+				e.killerName = by.GetIdentity().GetName();
+				e.distance = vector.Distance(by.GetPosition(), pos);
+			}
+			if (source != by && source != victim)
+				e.weapon = source.GetType();
+			else if (by && by != victim && by.GetItemInHands())
+				e.weapon = by.GetItemInHands().GetType();
+		}
+		m_LastHit = e;
+		m_LastHitSource = source;
+		m_LastHitAt = now;
+		Queue(e);
+	}
+
+	// Queue adds an event for the next sync.
+	void Queue(ReCON_Event e)
+	{
+		if (!m_Enabled)
+			return;
 		m_Events.Insert(e);
 		while (m_Events.Count() > MAX_QUEUED)
 			m_Events.Remove(0);

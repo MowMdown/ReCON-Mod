@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.5";
+	string mod = "1.0.6";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -222,6 +222,11 @@ class ReCON_PlayerState
 	bool driver;     // they are driving it
 	int kills;       // this session, as the mod saw them
 	int deaths;
+	// ReCON's toggles on them (1.0.6 on): no damage, zombies and animals
+	// ignore them, held in place.
+	bool god;
+	bool aiIgnore;
+	bool frozen;
 	// Everything they carry, only while ReCON is watching them (the reply's
 	// watch list); inv says whether inventory was read (it may be empty).
 	bool inv;
@@ -273,7 +278,10 @@ class ReCON_World
 
 class ReCON_Event
 {
-	string type;       // "kill"
+	// "kill"; 1.0.6 on also "hit" (a player was hurt: victim is them,
+	// killer who or what did it) and "raid" (a base part was destroyed or
+	// dismantled: killer is who did it, if a player).
+	string type;
 	string victim;     // SteamID64 ("" for an AI or animal)
 	string victimName;
 	string killer;     // SteamID64 ("" for the environment, an AI or animal)
@@ -289,6 +297,21 @@ class ReCON_Event
 	float y;
 	float z;
 	int at;            // seconds since the mod started (ReCON stamps the real time)
+	// hit: the body part (damage zone), the ammo, and the health, blood
+	// and shock it took; health is what they have left.
+	string zone;
+	string ammo;
+	float damage;
+	float bloodLoss;
+	float shock;
+	float health;
+	// raid: the object (class and display name), the part, destroyed or
+	// dismantled, and the players told (SteamID64s).
+	string object;
+	string objectName;
+	string part;
+	string how;
+	ref array<string> told = new array<string>();
 	// A player victim's inventory as they died, for ReCON to give back.
 	ref array<ref ReCON_Item> inventory = new array<ref ReCON_Item>();
 };
@@ -299,8 +322,12 @@ class ReCON_Command
 	// On the server: deleteVehicle, deleteAnimal (text: its id), spawnAt (text: the class,
 	// value: how many, x, z: where; a vehicle is one, whole).
 	// On a player: heal | dry | kill | teleport | teleportTo | set | message | spawn |
-	// condition (text: the item's id, value: 0 pristine to 4 ruined).
-	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime.
+	// condition (text: the item's id, value: 0 pristine to 4 ruined) |
+	// god | aiIgnore | freeze (value 1 on, 0 off) |
+	// cure (text: bleeding | legs | unconscious | restrained | illness, value: the illness's eAgents bit) |
+	// curse (text: bleed | legs | knockout).
+	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
+	// broadcast (title, text, seconds: to everyone) | cleanup.
 	string action;
 	string steamId;  // the player it acts on
 	string target;   // teleportTo: the player to go to
@@ -328,6 +355,16 @@ class ReCON_Command
 	// transition is how long it takes to stop.
 	float min;
 	float max;
+	// A player action: shown to them, titled "Admin", once it succeeds
+	// ("" none; ReCON sets it for an admin's actions).
+	string notice;
+	// cleanup: x, z and x2, z2 are opposite corners of the area (everything
+	// in it but live players, what they carry, occupied vehicles and the
+	// map's buildings: ReCON_Cleanup.Kind); value 0 searches (the result's
+	// found), 1 removes the ones in ids that are still there.
+	float x2;
+	float z2;
+	ref array<int> ids;
 	// spawn: text is the class name, value how many (on the ground in
 	// front of the player).
 	// date: the in-game date and time.
@@ -344,6 +381,20 @@ class ReCON_Result
 	bool ok;
 	string error;
 	string entity;   // a vehicle spawn's new vehicle, by persistent ID (b1:b2:b3:b4); "" otherwise
+	int count;       // cleanup: how many it found (or removed); broadcast: how many got it
+	// cleanup search: what it found (the first MAX_FOUND).
+	ref array<ref ReCON_Found> found = new array<ref ReCON_Found>();
+};
+
+// ReCON_Found is one thing a cleanup search found.
+class ReCON_Found
+{
+	int id;          // its object id (what a removal names)
+	string type;     // class name
+	string name;     // display name
+	string kind;     // item | body | zombie | animal | vehicle | base | tent | storage | trap
+	float x;
+	float z;
 };
 
 class ReCON_Reply
@@ -356,6 +407,7 @@ class ReCON_Reply
 	ref array<int> watchPlaced = new array<int>();  // placed object ids to send the contents of
 	bool wantPlaces; // send the map's place names
 	bool wantTiers;  // send the loot tier grid from areaflags.map
+	bool raidAlerts; // tell a base's players when it is raided (ReCON_Raid)
 	int catalogNext; // 1 + the first catalog entry ReCON wants next; 0 none
 	ref array<string> wantMission = new array<string>(); // mission files to send, by name
 	bool spotsSet;   // spotChecks is the new list of spots to check (an empty list clears it)

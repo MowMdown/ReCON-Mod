@@ -222,8 +222,8 @@ lists what it builds on or learned from, and their licences:
   servers. This project is not
   made or endorsed by Bohemia Interactive.
 - **[Community Framework](https://github.com/Jacob-Mango/DayZ-Community-Framework)**
-  by Jacob_Mango and Arkensor (LGPL 2.1), a dependency loaded on the server.
-  It isn't included here.
+  by Jacob_Mango and Arkensor (LGPL 2.1). Optional: the mod doesn't need it,
+  and works alongside it when a server loads it. It isn't included here.
 - **[Community Online Tools](https://github.com/Jacob-Mango/DayZ-CommunityOnlineTools)**
   by Jacob_Mango and contributors (CC BY-SA 4.0). The heal action and the
   weather and time controls are modelled on how COT does them, and written

@@ -2,8 +2,8 @@
 // objects layer: base building and pitched tents always (also ones from
 // before this mod version), and anything else once a player places it.
 // Who placed it, and when, is recorded at placing and survives a restart:
-// saved with the object through CF mod storage when CF is loaded, else in
-// ReCON_PlacerStore's file. An object picked up again (in someone's
+// always in ReCON_PlacerStore's file, and also with the object through CF
+// mod storage when CF is loaded (CF's value wins on load). An object picked up again (in someone's
 // inventory) isn't sent.
 class ReCON_PlacedObjects
 {
@@ -34,19 +34,15 @@ class ReCON_PlacedObjects
 		return days * 86400 + hh * 3600 + mm * 60 + ss;
 	}
 
-	// Tick and Flush keep ReCON_PlacerStore's file up to date (without CF).
+	// Tick and Flush keep ReCON_PlacerStore's file up to date.
 	static void Tick(float dt)
 	{
-#ifndef CF_MODSTORAGE
 		ReCON_PlacerStore.Tick(dt);
-#endif
 	}
 
 	static void Flush()
 	{
-#ifndef CF_MODSTORAGE
 		ReCON_PlacerStore.Flush();
-#endif
 	}
 
 	static void Add(EntityAI e)
@@ -188,9 +184,7 @@ modded class ItemBase
 		}
 		m_ReCON_PlacedAt = ReCON_PlacedObjects.Now();
 		ReCON_PlacedObjects.Add(this);
-#ifndef CF_MODSTORAGE
 		ReCON_PlacerStore.Changed();
-#endif
 	}
 
 #ifdef CF_MODSTORAGE
@@ -222,17 +216,18 @@ modded class ItemBase
 			ReCON_PlacedObjects.Add(this);
 		return true;
 	}
-#else
+#endif
+
+	// After loading (and CF's load, when CF is loaded): the file fills in a
+	// placer CF didn't have.
 	override void EEOnAfterLoad()
 	{
 		super.EEOnAfterLoad();
 		if (g_Game.IsDedicatedServer() && ReCON_PlacerStore.Apply(this))
 			ReCON_PlacedObjects.Add(this);
 	}
-#endif
 };
 
-#ifndef CF_MODSTORAGE
 class ReCON_PlacerEntry
 {
 	string pid; // persistent ID (ReCON_Vehicles.PersistentID)
@@ -247,13 +242,13 @@ class ReCON_PlacerFile
 };
 
 // ReCON_PlacerStore keeps who placed each object, by persistent ID, in a
-// file of ReCON's own when CF isn't loaded; item saves stay vanilla. The
+// file of ReCON's own, with or without CF; item saves stay as they are. The
 // file is rewritten from the objects in the world, so ones gone are dropped:
 // first a minute after start (everything has loaded by then), then within
 // SAVE_EVERY seconds of a placing, and at shutdown.
 class ReCON_PlacerStore
 {
-	static const string FILE = "$profile:ReCON/placed.json";
+	static const string FILE = "$profile:ReCON/placed_objs.json";
 	static const float FIRST_SAVE = 60;
 	static const float SAVE_EVERY = 10;
 
@@ -284,9 +279,12 @@ class ReCON_PlacerStore
 		}
 	}
 
-	// Apply gives a loaded object who placed it; false if no one is known.
+	// Apply gives a loaded object who placed it, unless it has one already
+	// (from CF); false if no one is known.
 	static bool Apply(ItemBase ib)
 	{
+		if (ib.m_ReCON_PlacerId != "")
+			return true;
 		Load();
 		string pid = ReCON_Vehicles.PersistentID(ib);
 		if (pid == "")
@@ -356,4 +354,3 @@ class ReCON_PlacerStore
 			ReCON_Log.Info("couldn't write " + FILE + ": " + err);
 	}
 };
-#endif

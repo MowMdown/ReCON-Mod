@@ -34,8 +34,10 @@ on the world (weather, the in-game date and time).
 - **Server-side only.** It loads with `-servermod`, so players download
   nothing and no keys are needed.
 - **Needs no other mods.** It also works alongside [Community Framework](https://steamcommunity.com/sharedfiles/filedetails/?id=1559212036)
-  (CF): with CF loaded, who placed an object is saved through CF mod
-  storage; without it, in `ReCON/placed.json` in the profile folder.
+  (CF). Who placed an object is kept in `ReCON/placed_objs.json` in the
+  profile folder, and with CF loaded also through CF mod storage (CF's
+  value wins). Removing CF from an existing server breaks its saves (CF's
+  data, not ReCON's): only drop CF on a fresh world.
 - **Talks to ReCON over HTTP.** The mod posts to ReCON's web port, and
   ReCON's reply carries the commands to run. The game server needs no
   open ports, but it must be able to reach ReCON.
@@ -144,7 +146,7 @@ Map), the next sync's `vehicleDetails` has that vehicle's damage zones
 
 From recon-mod 1.0.1:
 
-- **Placed objects** (`placed`, every 30 s, with `placedSent`): base building and pitched tents (always), and anything a player places: `id`, `pid` (persistent ID), `type`, `kind` (`base`, `tent`, `storage`, `trap` or `other`), `name`, `x`, `z`, `health` (0-1), and who placed it and when (`placer`, `placerId`, `placedAt`; recorded at placing and kept across restarts (CF mod storage with CF, else `ReCON/placed.json`); empty for objects placed before 1.0.1). The reply's `watchPlaced` (ids) has the next sync's `placedDetails` carry an object's damage zones and items.
+- **Placed objects** (`placed`, every 30 s, with `placedSent`): base building and pitched tents (always), and anything a player places: `id`, `pid` (persistent ID), `type`, `kind` (`base`, `tent`, `storage`, `trap` or `other`), `name`, `x`, `z`, `health` (0-1), and who placed it and when (`placer`, `placerId`, `placedAt`; recorded at placing and kept across restarts (`ReCON/placed_objs.json`, and CF mod storage with CF); empty for objects placed before 1.0.1). The reply's `watchPlaced` (ids) has the next sync's `placedDetails` carry an object's damage zones and items.
 - **`removeEntity`** (`text`: persistent ID, `stat`: class): removes that vehicle or placed object only if both match (a vehicle's crew is put out first); `it's already gone` when there's no such thing.
 - **A death's inventory**: a player's kill event carries `inventory`, what they had as they died.
 - **`restore`** (on a player; `items`: the items, in the inventory's shape; from 1.0.2, `text` as JSON is still read when there is no `items`): makes them with their attachments and contents, condition, quantity (rounds for a magazine) and wetness: into a free slot, else their inventory, else the ground at their feet. Classes the server doesn't have are skipped and named in the result. `spawnAt` (`text`: a class from the item list, `value`: 1 to 20, `x`, `z`) spawns at a spot on the map: items in a row on the ground, a vehicle whole, facing north (a boat on the water at sea level if the spot is sea), animals in a row 1.5 m apart (recon-mod 0.0.1k on).

@@ -25,12 +25,6 @@ modded class MissionServer
 		ReCON_PlacedObjects.Tick(timeslice);
 	}
 
-	override void OnMissionFinish()
-	{
-		ReCON_PlacedObjects.Flush();
-		super.OnMissionFinish();
-	}
-
 	override void PlayerDisconnected(PlayerBase player, PlayerIdentity identity, string uid)
 	{
 		string steamId;

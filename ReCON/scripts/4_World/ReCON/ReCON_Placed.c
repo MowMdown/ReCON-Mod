@@ -38,15 +38,10 @@ class ReCON_PlacedObjects
 		return days * 86400 + hh * 3600 + mm * 60 + ss;
 	}
 
-	// Tick and Flush keep ReCON_PlacerStore's file up to date.
+	// Tick keeps ReCON_PlacerStore's file up to date.
 	static void Tick(float dt)
 	{
 		ReCON_PlacerStore.Tick(dt);
-	}
-
-	static void Flush()
-	{
-		ReCON_PlacerStore.Flush();
 	}
 
 	static void Add(EntityAI e)
@@ -175,6 +170,10 @@ modded class ItemBase
 	override void EEDelete(EntityAI parent)
 	{
 		ReCON_PlacedObjects.Remove(this);
+		// Deleted (destroyed, or removed from ReCON): drop it from the file
+		// soon. Deletes at shutdown come after the last save, so they don't.
+		if (m_ReCON_PlacerId != "")
+			ReCON_PlacerStore.Changed();
 		super.EEDelete(parent);
 	}
 
@@ -252,7 +251,8 @@ class ReCON_PlacerFile
 // file of ReCON's own, with or without CF; item saves stay as they are. The
 // file is rewritten from the objects in the world, so ones gone are dropped:
 // first a minute after start (everything has loaded by then), then within
-// SAVE_EVERY seconds of a placing, and at shutdown.
+// SAVE_EVERY seconds of a placing or delete. Not at shutdown: DayZ deletes
+// every object then, which would empty the file.
 class ReCON_PlacerStore
 {
 	static const string FILE = "$profile:ReCON/placed_objs.json";
@@ -323,13 +323,6 @@ class ReCON_PlacerStore
 			s_Dirty = true;
 		}
 		if (s_Dirty && s_Since - s_SavedAt >= SAVE_EVERY)
-			Save();
-	}
-
-	// Flush saves a placing not yet saved (at shutdown).
-	static void Flush()
-	{
-		if (s_Ready && s_Dirty)
 			Save();
 	}
 

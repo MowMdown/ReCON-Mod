@@ -237,6 +237,8 @@ modded class ItemBase
 class ReCON_PlacerEntry
 {
 	string pid; // persistent ID (ReCON_Vehicles.PersistentID)
+	string type; // class name, e.g. Barrel_Blue (for reading the file; not used on load)
+	string name; // display name, e.g. Barrel
 	string placer;
 	string placerId;
 	int placedAt;
@@ -343,6 +345,8 @@ class ReCON_PlacerStore
 				continue;
 			ReCON_PlacerEntry e = new ReCON_PlacerEntry();
 			e.pid = pid;
+			e.type = ib.GetType();
+			e.name = ib.GetDisplayName();
 			e.placer = ib.m_ReCON_Placer;
 			e.placerId = ib.m_ReCON_PlacerId;
 			e.placedAt = ib.m_ReCON_PlacedAt;

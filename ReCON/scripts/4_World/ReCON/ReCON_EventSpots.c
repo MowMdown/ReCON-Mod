@@ -55,29 +55,3 @@ class ReCON_EventSpots
 		}
 	}
 };
-
-// ReCON_MissionFiles reads a mission file ReCON asked for, as text.
-class ReCON_MissionFiles
-{
-	static ReCON_MissionFile Read(string name)
-	{
-		ReCON_MissionFile f = new ReCON_MissionFile();
-		f.name = name;
-		// Only plain names in the mission folder: no going up out of it.
-		if (name.Contains("..") || name.Contains(":") || name.IndexOf("/") == 0 || name.Contains("\\"))
-			return f;
-		FileHandle h = OpenFile("$mission:" + name, FileMode.READ);
-		if (h)
-		{
-			f.found = true;
-			string line = "";
-			while (FGets(h, line) >= 0)
-			{
-				f.text += line + "\n";
-				line = "";
-			}
-			CloseFile(h);
-		}
-		return f;
-	}
-};

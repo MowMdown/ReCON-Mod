@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.3";
+	string mod = "1.0.4";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -38,6 +38,9 @@ class ReCON_Sync
 	// (predatorsSent says this mod sends them).
 	bool predatorsSent;
 	ref array<ref ReCON_Predator> predators = new array<ref ReCON_Predator>();
+	// The loot tier grid from areaflags.map, when the reply asked (wantTiers).
+	bool tiersSent;
+	ref ReCON_TierGrid tiers;
 	// The map's place names, when the reply asked for them (wantPlaces).
 	bool placesSent;
 	ref array<ref ReCON_Place> places = new array<ref ReCON_Place>();
@@ -115,13 +118,7 @@ class ReCON_Predator
 	float x;
 	float z;
 	float heading;   // degrees, 0 = north, clockwise
-	// 1.0.3 on: health 0-1, and what its AI is doing: behaviour is
-	// DayZAnimalBehaviourSlot (hunting, calm...), activity
-	// DayZAnimalBehaviourAction (charging, grazing...); -1 unknown.
-	float health = -1;
-	int behaviour = -1;
-	int activity = -1;
-	bool attacking;
+	float health = -1; // 1.0.3 on: 0-1
 };
 
 class ReCON_WorldEvent
@@ -132,6 +129,18 @@ class ReCON_WorldEvent
 	float x;
 	float z;
 	float radius;    // an area's, in metres (0 for a crash)
+};
+
+// ReCON_TierGrid is the loot tiers read from areaflags.map (ReCON_Tiers):
+// n × n cells from the south-west corner, run-length coded (value, count...),
+// a value being the cell's tier bits; or why it couldn't be read.
+class ReCON_TierGrid
+{
+	float sizeX;
+	float sizeZ;
+	int n;
+	ref array<int> runs = new array<int>();
+	string error;
 };
 
 class ReCON_Place
@@ -346,6 +355,7 @@ class ReCON_Reply
 	ref array<int> watchVehicles = new array<int>(); // vehicle ids to send the parts and cargo of
 	ref array<int> watchPlaced = new array<int>();  // placed object ids to send the contents of
 	bool wantPlaces; // send the map's place names
+	bool wantTiers;  // send the loot tier grid from areaflags.map
 	int catalogNext; // 1 + the first catalog entry ReCON wants next; 0 none
 	ref array<string> wantMission = new array<string>(); // mission files to send, by name
 	bool spotsSet;   // spotChecks is the new list of spots to check (an empty list clears it)

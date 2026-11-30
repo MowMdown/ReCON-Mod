@@ -75,8 +75,9 @@ class ReCON_ItemHistory
 	}
 
 	// OnAttached notes an item put in one of player p's slots. Nothing when
-	// it is the same item as that slot's newest (a login loading what they
-	// wore puts each one back), nor without an identity yet.
+	// it is the same class as that slot's newest (a login loading what they
+	// wore puts each one back; an item's persistent ID can't tell, it changes
+	// once the game first saves it), nor without an identity yet.
 	static void OnAttached(PlayerBase p, EntityAI item, string slot)
 	{
 		if (!p || !item || slot == "" || slot == "Hands")
@@ -88,6 +89,8 @@ class ReCON_ItemHistory
 		if (!ValidId(steamId))
 			return;
 		ReCON_HistoryFile f = Open(steamId);
+		if (!f.slots)
+			f.slots = new array<ref ReCON_HistorySlot>();
 		ReCON_HistorySlot s = null;
 		foreach (ReCON_HistorySlot one : f.slots)
 		{
@@ -103,18 +106,14 @@ class ReCON_ItemHistory
 			s.slot = slot;
 			f.slots.Insert(s);
 		}
+		if (!s.items)
+			s.items = new array<ref ReCON_HistoryItem>();
 		string type = item.GetType();
-		string pid = ReCON_Vehicles.PersistentID(item);
-		if (s.items.Count() > 0)
-		{
-			ReCON_HistoryItem last = s.items[0];
-			if (last.type == type && (pid == "" || last.pid == "" || last.pid == pid))
-				return;
-		}
+		if (s.items.Count() > 0 && s.items[0].type == type)
+			return;
 		ReCON_HistoryItem h = new ReCON_HistoryItem();
 		h.type = type;
 		h.name = item.GetDisplayName();
-		h.pid = pid;
 		h.at = ReCON_PlacedObjects.Now();
 		s.items.InsertAt(h, 0);
 		while (s.items.Count() > KEEP)
@@ -173,7 +172,7 @@ class ReCON_ItemHistory
 			f = s_Open.Get(steamId);
 		if (!f)
 			f = Load(steamId);
-		if (!f)
+		if (!f || !f.slots)
 			return "";
 		foreach (ReCON_HistorySlot s : f.slots)
 			into.Insert(s);

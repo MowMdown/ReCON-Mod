@@ -31,12 +31,18 @@ class ReCON_DeathSaves
 	{
 		count = 0;
 		if (!ReCON_ItemHistory.ValidId(steamId))
+		{
+			ReCON_Log.Info("death save: not a SteamID (\"" + steamId + "\"), nothing saved");
 			return "";
+		}
 		ReCON_DeathSave s = new ReCON_DeathSave();
 		ReCON_Inventory.Read(victim, s.items);
 		count = Count(s.items);
 		if (count == 0)
+		{
+			ReCON_Log.Info("death save: " + steamId + " had nothing on them, nothing saved");
 			return "";
+		}
 		s.steamId = steamId;
 		s.at = ReCON_PlacedObjects.Now();
 		s.id = steamId + "_" + s.at.ToString();
@@ -45,6 +51,7 @@ class ReCON_DeathSaves
 			count = 0;
 			return "";
 		}
+		ReCON_Log.Info("death save: " + count + " items in " + Dir() + "/" + s.id + ".json");
 		return s.id;
 	}
 
@@ -97,22 +104,23 @@ class ReCON_DeathSaves
 		if (!ids || ids.Count() == 0)
 			return "pick the items to give back";
 		array<ref ReCON_Item> picked = new array<ref ReCON_Item>();
-		array<ref ReCON_Item> loose = new array<ref ReCON_Item>();
-		Prune(s.items, ids, picked, loose);
-		foreach (ReCON_Item l : loose)
-			picked.Insert(l);
+		int saved = Count(s.items);
+		Pick(s.items, ids, picked);
+		ReCON_Log.Info("restore " + id + ": " + ids.Count() + " ids asked, " + saved + " items saved, " + Count(picked) + " found");
 		if (picked.Count() == 0)
 			return "none of those items are in that save";
 		string err = ReCON_Restore.Run(p, picked, "worn", false);
 		if (err != "" && err.IndexOf("not made") != 0)
 			return err;
 		// Given back (a class the server lacks is named in err, but the rest
-		// came). Noted in a fresh copy: Prune cut down the one loaded.
+		// came). Noted in a fresh copy: Pick cut down the one loaded.
 		array<int> given = new array<int>();
 		Ids(picked, given);
 		ReCON_DeathSave fresh = Load(id);
 		if (!fresh)
 			return err;
+		if (!fresh.restored)
+			fresh.restored = new array<int>();
 		foreach (int g : given)
 		{
 			if (fresh.restored.Find(g) < 0)
@@ -123,59 +131,114 @@ class ReCON_DeathSaves
 		return err;
 	}
 
-	// Prune puts the picked items (with the picked ones on and in them) in
-	// kept; a picked item whose parent wasn't picked goes in loose, to be
-	// given back on its own.
-	protected static void Prune(array<ref ReCON_Item> items, array<int> ids, array<ref ReCON_Item> kept, array<ref ReCON_Item> loose)
+	// Pick puts the picked items in kept, each with the picked ones on and
+	// in it; a picked item whose parent wasn't picked goes in kept on its
+	// own. It changes the items (a fresh Load). A work list, no recursion:
+	// recursive walks lost every item after the first (1.0.7-dev).
+	protected static void Pick(array<ref ReCON_Item> items, array<int> ids, array<ref ReCON_Item> kept)
 	{
-		foreach (ReCON_Item it : items)
+		if (!items)
+			return;
+		array<ref ReCON_Item> todo = new array<ref ReCON_Item>();
+		array<ref ReCON_Item> under = new array<ref ReCON_Item>(); // the picked item it goes on or in (null: none)
+		array<bool> attached = new array<bool>();
+		int i;
+		int j;
+		for (i = 0; i < items.Count(); i++)
 		{
-			array<ref ReCON_Item> ka = new array<ref ReCON_Item>();
-			array<ref ReCON_Item> kc = new array<ref ReCON_Item>();
-			array<ref ReCON_Item> la = new array<ref ReCON_Item>();
-			array<ref ReCON_Item> lc = new array<ref ReCON_Item>();
-			Prune(it.attachments, ids, ka, la);
-			Prune(it.cargo, ids, kc, lc);
-			if (ids.Find(it.id) >= 0)
+			todo.Insert(items[i]);
+			under.Insert(null);
+			attached.Insert(false);
+		}
+		for (i = 0; i < todo.Count(); i++)
+		{
+			ReCON_Item it = todo[i];
+			if (!it)
+				continue;
+			ReCON_Item parent = under[i];
+			ReCON_Item next = null;
+			bool picked = ids.Find(it.id) >= 0;
+			if (picked)
+				next = it;
+			if (it.attachments)
 			{
-				it.attachments = ka;
-				it.cargo = kc;
-				kept.Insert(it);
-				foreach (ReCON_Item a : la)
-					loose.Insert(a);
-				foreach (ReCON_Item b : lc)
-					loose.Insert(b);
+				for (j = 0; j < it.attachments.Count(); j++)
+				{
+					todo.Insert(it.attachments[j]);
+					under.Insert(next);
+					attached.Insert(true);
+				}
 			}
-			else
+			if (it.cargo)
 			{
-				foreach (ReCON_Item c : ka)
-					loose.Insert(c);
-				foreach (ReCON_Item d : kc)
-					loose.Insert(d);
-				foreach (ReCON_Item e : la)
-					loose.Insert(e);
-				foreach (ReCON_Item f : lc)
-					loose.Insert(f);
+				for (j = 0; j < it.cargo.Count(); j++)
+				{
+					todo.Insert(it.cargo[j]);
+					under.Insert(next);
+					attached.Insert(false);
+				}
+			}
+			if (!picked)
+				continue;
+			it.attachments = new array<ref ReCON_Item>();
+			it.cargo = new array<ref ReCON_Item>();
+			if (!parent)
+				kept.Insert(it);
+			else if (attached[i])
+				parent.attachments.Insert(it);
+			else
+				parent.cargo.Insert(it);
+		}
+	}
+
+	// Flatten puts every item, all levels, in into (a work list, as Pick).
+	protected static void Flatten(array<ref ReCON_Item> items, array<ref ReCON_Item> into)
+	{
+		if (!items)
+			return;
+		int i;
+		int j;
+		for (i = 0; i < items.Count(); i++)
+		{
+			if (items[i])
+				into.Insert(items[i]);
+		}
+		for (i = 0; i < into.Count(); i++)
+		{
+			ReCON_Item it = into[i];
+			if (it.attachments)
+			{
+				for (j = 0; j < it.attachments.Count(); j++)
+				{
+					if (it.attachments[j])
+						into.Insert(it.attachments[j]);
+				}
+			}
+			if (it.cargo)
+			{
+				for (j = 0; j < it.cargo.Count(); j++)
+				{
+					if (it.cargo[j])
+						into.Insert(it.cargo[j]);
+				}
 			}
 		}
 	}
 
+	// Count is how many items, all levels.
 	static int Count(array<ref ReCON_Item> items)
 	{
-		int n = 0;
-		foreach (ReCON_Item it : items)
-			n += 1 + Count(it.attachments) + Count(it.cargo);
-		return n;
+		array<ref ReCON_Item> all = new array<ref ReCON_Item>();
+		Flatten(items, all);
+		return all.Count();
 	}
 
 	protected static void Ids(array<ref ReCON_Item> items, array<int> into)
 	{
-		foreach (ReCON_Item it : items)
-		{
+		array<ref ReCON_Item> all = new array<ref ReCON_Item>();
+		Flatten(items, all);
+		foreach (ReCON_Item it : all)
 			into.Insert(it.id);
-			Ids(it.attachments, into);
-			Ids(it.cargo, into);
-		}
 	}
 
 	// Prune deletes the saves older than keepDays (by the time in the name).
@@ -260,8 +323,11 @@ class ReCON_LastInventory
 		if (!JsonFileLoader<ReCON_LastInvFile>.LoadFile(file, f, err))
 			return "couldn't read their last inventory: " + err;
 		at = f.at;
-		foreach (ReCON_Item it : f.items)
-			into.Insert(it);
+		if (f.items)
+		{
+			foreach (ReCON_Item it : f.items)
+				into.Insert(it);
+		}
 		return "";
 	}
 

@@ -247,6 +247,7 @@ class ReCON_Item
 	float quantity;      // stack, rounds, ml...; quantityMax 0 when it has none
 	float quantityMax;
 	string unit;         // "rounds", "ml" or ""
+	int liquid;          // a liquid container's liquid type (LIQUID_*), 0 when none
 	float health;
 	float healthMax;
 	int healthLevel;     // 0 pristine, 1 worn, 2 damaged, 3 badly damaged, 4 ruined
@@ -423,7 +424,6 @@ class ReCON_HistoryItem
 {
 	string type;     // class name
 	string name;     // display name
-	string pid;      // persistent ID (b1:b2:b3:b4), "" when it has none
 	int at;          // unix time it was put on
 };
 

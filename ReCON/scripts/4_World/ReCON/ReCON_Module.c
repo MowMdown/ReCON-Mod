@@ -400,6 +400,8 @@ class ReCON_Module
 			e.saveId = ReCON_DeathSaves.Save(victim, e.victim, saved);
 			e.saveItems = saved;
 		}
+		else
+			ReCON_Log.Info("death save: the body has no identity, nothing saved");
 
 		PlayerBase by;
 		EntityAI weapon;

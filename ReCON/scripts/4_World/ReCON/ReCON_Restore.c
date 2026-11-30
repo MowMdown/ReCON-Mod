@@ -53,11 +53,53 @@ class ReCON_Restore
 		return "";
 	}
 
+	// MakeAll makes the items, then what was on and in each one made. A work
+	// list, no recursion (see ReCON_DeathSaves.Pick).
 	protected static void MakeAll(PlayerBase p, array<ref ReCON_Item> items)
 	{
+		array<ref ReCON_Item> todo = new array<ref ReCON_Item>();
+		array<EntityAI> on = new array<EntityAI>(); // what it goes on or in
+		array<bool> attach = new array<bool>();
 		int n = items.Count();
-		for (int i = 0; i < n; i++)
-			Make(p, null, items[i], true, i, n);
+		int i;
+		int j;
+		for (i = 0; i < n; i++)
+		{
+			todo.Insert(items[i]);
+			on.Insert(null);
+			attach.Insert(true);
+		}
+		for (i = 0; i < todo.Count(); i++)
+		{
+			ReCON_Item it = todo[i];
+			if (!it)
+				continue;
+			EntityAI e = null;
+			if (i < n)
+				e = Make(p, null, it, true, i, n);
+			else if (on[i])
+				e = Make(p, on[i], it, attach[i], 0, 1);
+			if (!e)
+				continue; // not made: nor is what was on and in it
+			if (it.attachments)
+			{
+				for (j = 0; j < it.attachments.Count(); j++)
+				{
+					todo.Insert(it.attachments[j]);
+					on.Insert(e);
+					attach.Insert(true);
+				}
+			}
+			if (it.cargo)
+			{
+				for (j = 0; j < it.cargo.Count(); j++)
+				{
+					todo.Insert(it.cargo[j]);
+					on.Insert(e);
+					attach.Insert(false);
+				}
+			}
+		}
 	}
 
 	// RunLater makes the items of the restores that emptied an inventory
@@ -93,7 +135,7 @@ class ReCON_Restore
 	}
 
 	// Make creates it (on parent when there is one: attached, or in its
-	// cargo), then what was on and in it.
+	// cargo); MakeAll makes what was on and in it.
 	protected static EntityAI Make(PlayerBase p, EntityAI parent, ReCON_Item it, bool attach, int i, int n)
 	{
 		if (!ReCON_Catalog.Spawnable(it.type))
@@ -123,16 +165,6 @@ class ReCON_Restore
 			return null;
 		}
 		Apply(e, it);
-		if (it.attachments)
-		{
-			foreach (ReCON_Item a : it.attachments)
-				Make(p, e, a, true, 0, 1);
-		}
-		if (it.cargo)
-		{
-			foreach (ReCON_Item c : it.cargo)
-				Make(p, e, c, false, 0, 1);
-		}
 		return e;
 	}
 
@@ -146,6 +178,8 @@ class ReCON_Restore
 		if (!ib)
 			return;
 		Magazine mag = Magazine.Cast(e);
+		if (it.liquid > 0 && ib.IsLiquidContainer())
+			ib.SetLiquidType(it.liquid); // before the quantity (saves from before 1.0.7 have none)
 		if (it.quantityMax > 0)
 		{
 			if (mag)

@@ -3,7 +3,6 @@
 // tents, storage, traps). Never live players or what they carry (see Kind).
 class ReCON_Cleanup
 {
-	static const float MAX_SIDE = 1000; // meters
 	static const int MAX_FOUND = 1000;
 
 	// Run does c (see ReCON_Command.cleanup): a search lists what matched in
@@ -16,8 +15,6 @@ class ReCON_Cleanup
 		float z2 = Math.Max(c.z, c.z2);
 		if (x2 - x1 < 1 || z2 - z1 < 1)
 			return "draw a bigger box";
-		if (x2 - x1 > MAX_SIDE || z2 - z1 > MAX_SIDE)
-			return "the box can be " + MAX_SIDE + " m across at most";
 		vector center = Vector((x1 + x2) / 2, 0, (z1 + z2) / 2);
 		center[1] = g_Game.SurfaceY(center[0], center[2]);
 		float radius = Math.Sqrt((x2 - x1) * (x2 - x1) + (z2 - z1) * (z2 - z1)) / 2;

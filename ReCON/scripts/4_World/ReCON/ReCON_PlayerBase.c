@@ -42,6 +42,14 @@ modded class PlayerBase
 		return super.CanBeTargetedByAI(ai);
 	}
 
+	// Notes what goes in their slots (all but Hands) for ReCON_ItemHistory.
+	override void EEItemAttached(EntityAI item, string slot_name)
+	{
+		super.EEItemAttached(item, slot_name);
+		if (g_Game.IsDedicatedServer())
+			ReCON_ItemHistory.OnAttached(this, item, slot_name);
+	}
+
 	override void EEKilled(Object killer)
 	{
 		super.EEKilled(killer);

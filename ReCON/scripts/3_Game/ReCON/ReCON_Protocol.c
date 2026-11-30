@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.6";
+	string mod = "1.0.7";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -328,6 +328,7 @@ class ReCON_Command
 	// curse (text: bleed | legs | knockout).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
 	// broadcast (title, text, seconds: to everyone) | cleanup.
+	// itemHistory (1.0.7 on; steamId: whose, online or not): the result's history.
 	string action;
 	string steamId;  // the player it acts on
 	string target;   // teleportTo: the player to go to
@@ -384,6 +385,30 @@ class ReCON_Result
 	int count;       // cleanup: how many it found (or removed); broadcast: how many got it
 	// cleanup search: what it found (the first MAX_FOUND).
 	ref array<ref ReCON_Found> found = new array<ref ReCON_Found>();
+	// itemHistory (1.0.7 on): the player's last items in each slot (ReCON_ItemHistory).
+	ref array<ref ReCON_HistorySlot> history = new array<ref ReCON_HistorySlot>();
+};
+
+// An item history (ReCON_ItemHistory): what a player put in each slot,
+// newest first. Also the file's shape.
+class ReCON_HistoryItem
+{
+	string type;     // class name
+	string name;     // display name
+	string pid;      // persistent ID (b1:b2:b3:b4), "" when it has none
+	int at;          // unix time it was put on
+};
+
+class ReCON_HistorySlot
+{
+	string slot;     // the player's slot: Headgear, Body, Back, Feet...
+	ref array<ref ReCON_HistoryItem> items = new array<ref ReCON_HistoryItem>();
+};
+
+class ReCON_HistoryFile
+{
+	string steamId;
+	ref array<ref ReCON_HistorySlot> slots = new array<ref ReCON_HistorySlot>();
 };
 
 // ReCON_Found is one thing a cleanup search found.

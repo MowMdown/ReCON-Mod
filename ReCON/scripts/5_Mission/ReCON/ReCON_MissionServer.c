@@ -23,6 +23,7 @@ modded class MissionServer
 		if (m)
 			m.OnUpdate(timeslice);
 		ReCON_PlacedObjects.Tick(timeslice);
+		ReCON_ItemHistory.Tick(timeslice);
 	}
 
 	override void PlayerDisconnected(PlayerBase player, PlayerIdentity identity, string uid)
@@ -31,6 +32,7 @@ modded class MissionServer
 		if (identity)
 			steamId = identity.GetPlainId();
 		super.PlayerDisconnected(player, identity, uid);
+		ReCON_ItemHistory.OnDisconnect(steamId);
 		ReCON_Module m = ReCON_Module.Get();
 		if (m)
 			m.OnClientDisconnect(steamId);

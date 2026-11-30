@@ -61,6 +61,13 @@ class ReCON_Actions
 			ReCON_Log.Info(c.action + ": " + ResultText(r));
 			return r;
 		}
+		if (c.action == "itemHistory")
+		{
+			r.error = ReCON_ItemHistory.Read(c.steamId, r.history);
+			r.count = r.history.Count();
+			r.ok = r.error == "";
+			return r;
+		}
 		PlayerBase p = ReCON_Players.BySteamId(c.steamId);
 		if (!p)
 		{

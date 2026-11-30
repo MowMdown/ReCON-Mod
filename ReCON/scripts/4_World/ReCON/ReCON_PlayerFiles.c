@@ -185,13 +185,13 @@ class ReCON_DeathSaves
 		string name;
 		FileAttr attr;
 		array<string> old = new array<string>();
-		FindFileHandle h = FindFile(Dir() + "/*.json", name, attr, 0);
+		FindFileHandle h = FindFile(Dir() + "/*.json", name, attr, FindFileFlags.DIRECTORIES);
 		if (!h)
 			return;
 		while (true)
 		{
 			int i = name.IndexOf("_");
-			if (i > 0 && name.Length() > i + 6)
+			if (name != "" && i > 0 && name.Length() > i + 6)
 			{
 				int at = name.Substring(i + 1, name.Length() - i - 6).ToInt();
 				if (at > 0 && at < before)
@@ -219,7 +219,7 @@ class ReCON_LastInventory
 
 	protected static float s_Since;
 	protected static float s_SavedAt;
-	protected static float s_PrunedAt = -PRUNE_EVERY + 60; // the first prune a minute after start
+	protected static float s_PrunedAt = -3540; // the first prune a minute after start (PRUNE_EVERY - 60 early)
 
 	static string Dir()
 	{

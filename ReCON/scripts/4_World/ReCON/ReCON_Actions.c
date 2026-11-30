@@ -61,10 +61,33 @@ class ReCON_Actions
 			ReCON_Log.Info(c.action + ": " + ResultText(r));
 			return r;
 		}
+		// Reading a player's files: online or not.
 		if (c.action == "itemHistory")
 		{
 			r.error = ReCON_ItemHistory.Read(c.steamId, r.history);
 			r.count = r.history.Count();
+			r.ok = r.error == "";
+			return r;
+		}
+		if (c.action == "deathSave")
+		{
+			ReCON_DeathSave s = ReCON_DeathSaves.Load(c.text);
+			if (!s || s.steamId != c.steamId)
+				r.error = "that save is gone (saves are kept " + ReCON_DeathSaves.s_KeepDays + " days)";
+			else
+			{
+				r.save = s;
+				r.count = ReCON_DeathSaves.Count(s.items);
+			}
+			r.ok = r.error == "";
+			return r;
+		}
+		if (c.action == "lastInventory")
+		{
+			int seenAt;
+			r.error = ReCON_LastInventory.Read(c.steamId, r.inventory, seenAt);
+			r.at = seenAt;
+			r.count = ReCON_DeathSaves.Count(r.inventory);
 			r.ok = r.error == "";
 			return r;
 		}
@@ -82,6 +105,7 @@ class ReCON_Actions
 		string err;
 		PlayerBase to;
 		vector at;
+		int restored;
 		switch (c.action)
 		{
 			case "heal":
@@ -127,7 +151,11 @@ class ReCON_Actions
 				}
 				break;
 			case "restore":
-				err = ReCON_Restore.Run(p, c.items, c.text, c.condition, c.clear);
+				err = ReCON_Restore.Run(p, c.items, c.condition, c.clear);
+				break;
+			case "restoreDeath":
+				err = ReCON_DeathSaves.Restore(p, c.text, c.ids, restored);
+				r.count = restored;
 				break;
 			case "condition":
 				err = SetCondition(p, c.text.ToInt(), (int)c.value);

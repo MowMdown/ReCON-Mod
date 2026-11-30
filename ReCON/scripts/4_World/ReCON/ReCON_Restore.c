@@ -22,21 +22,14 @@ class ReCON_Restore
 	// The health every item gets, as a fraction of its most (-1: as saved).
 	protected static float s_Health = -1;
 
-	// Run gives back items (ReCON 3.0.2 on sends them as a list); json is the
-	// older form, the same list as JSON text, still read when there's no list.
+	// Run gives back items (a loadout, or picked from a death save).
 	// condition: "worn" (65%) or "pristine" (100%) sets every item's
 	// condition; "" keeps the one saved. clear empties their inventory first
 	// (what they wear, carry and hold).
-	static string Run(PlayerBase p, array<ref ReCON_Item> given, string json, string condition, bool clear)
+	static string Run(PlayerBase p, array<ref ReCON_Item> items, string condition, bool clear)
 	{
-		array<ref ReCON_Item> items = given;
 		if (!items || items.Count() == 0)
-		{
-			JsonSerializer js = new JsonSerializer();
-			string err;
-			if (json == "" || !js.ReadFromString(items, json, err) || !items)
-				return "couldn't read the items: " + err;
-		}
+			return "no items to give back";
 		s_Skipped = new TStringArray();
 		s_Health = -1;
 		if (condition == "worn")

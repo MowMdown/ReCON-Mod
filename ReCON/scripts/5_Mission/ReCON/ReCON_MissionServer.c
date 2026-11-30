@@ -24,6 +24,7 @@ modded class MissionServer
 			m.OnUpdate(timeslice);
 		ReCON_PlacedObjects.Tick(timeslice);
 		ReCON_ItemHistory.Tick(timeslice);
+		ReCON_LastInventory.Tick(timeslice);
 	}
 
 	override void PlayerDisconnected(PlayerBase player, PlayerIdentity identity, string uid)
@@ -31,6 +32,8 @@ modded class MissionServer
 		string steamId;
 		if (identity)
 			steamId = identity.GetPlainId();
+		if (player && player.IsAlive())
+			ReCON_LastInventory.Save(player, steamId); // before super, which can delete the body
 		super.PlayerDisconnected(player, identity, uid);
 		ReCON_ItemHistory.OnDisconnect(steamId);
 		ReCON_Module m = ReCON_Module.Get();

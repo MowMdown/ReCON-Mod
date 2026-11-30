@@ -87,6 +87,7 @@ class ReCON_Module
 	{
 		m_Config = ReCON_Config.Load();
 		m_IntervalMs = m_Config.intervalMs;
+		ReCON_DeathSaves.s_KeepDays = m_Config.keepDays;
 		m_Password = m_Config.RconPassword();
 		if (m_Password == "")
 		{
@@ -393,8 +394,11 @@ class ReCON_Module
 			e.victim = victim.GetIdentity().GetPlainId();
 			e.victimName = victim.GetIdentity().GetName();
 			m_Deaths.Set(e.victim, m_Deaths.Get(e.victim) + 1);
-			// What they had as they died, before the body can be looted.
-			ReCON_Inventory.Read(victim, e.inventory);
+			// What they had as they died, before the body can be looted,
+			// kept in a file (ReCON asks for it when an admin restores).
+			int saved;
+			e.saveId = ReCON_DeathSaves.Save(victim, e.victim, saved);
+			e.saveItems = saved;
 		}
 
 		PlayerBase by;

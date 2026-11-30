@@ -312,8 +312,11 @@ class ReCON_Event
 	string part;
 	string how;
 	ref array<string> told = new array<string>();
-	// A player victim's inventory as they died, for ReCON to give back.
-	ref array<ref ReCON_Item> inventory = new array<ref ReCON_Item>();
+	// A player victim's inventory as they died, saved in a file of its own
+	// (ReCON_DeathSaves; ReCON asks for it with deathSave): its id ("" none)
+	// and how many items, all levels.
+	string saveId;
+	int saveItems;
 };
 
 class ReCON_Command
@@ -328,7 +331,10 @@ class ReCON_Command
 	// curse (text: bleed | legs | knockout).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
 	// broadcast (title, text, seconds: to everyone) | cleanup.
-	// itemHistory (1.0.7 on; steamId: whose, online or not): the result's history.
+	// Reading a player's files (steamId: whose, online or not): itemHistory
+	// (the result's history) | deathSave (text: the save's id; the result's
+	// save) | lastInventory (the result's inventory and at).
+	// restoreDeath (on a player: text, the save's id; ids, the items to give back).
 	string action;
 	string steamId;  // the player it acts on
 	string target;   // teleportTo: the player to go to
@@ -385,8 +391,30 @@ class ReCON_Result
 	int count;       // cleanup: how many it found (or removed); broadcast: how many got it
 	// cleanup search: what it found (the first MAX_FOUND).
 	ref array<ref ReCON_Found> found = new array<ref ReCON_Found>();
-	// itemHistory (1.0.7 on): the player's last items in each slot (ReCON_ItemHistory).
+	// itemHistory: the player's last items in each slot (ReCON_ItemHistory).
 	ref array<ref ReCON_HistorySlot> history = new array<ref ReCON_HistorySlot>();
+	// deathSave: the inventory saved at a death (ReCON_DeathSaves).
+	ref ReCON_DeathSave save = new ReCON_DeathSave();
+	// lastInventory: what they had when last seen, and when (unix; 0 none).
+	ref array<ref ReCON_Item> inventory = new array<ref ReCON_Item>();
+	int at;
+};
+
+// An inventory saved at a death (ReCON_DeathSaves); also the file's shape.
+class ReCON_DeathSave
+{
+	string id;       // <SteamID64>_<unix time>, its file's name
+	string steamId;
+	int at;          // unix time of the death
+	ref array<ref ReCON_Item> items = new array<ref ReCON_Item>();
+	ref array<int> restored = new array<int>(); // the item ids given back so far
+};
+
+// A player's last known inventory (ReCON_LastInventory); the file's shape.
+class ReCON_LastInvFile
+{
+	int at;
+	ref array<ref ReCON_Item> items = new array<ref ReCON_Item>();
 };
 
 // An item history (ReCON_ItemHistory): what a player put in each slot,

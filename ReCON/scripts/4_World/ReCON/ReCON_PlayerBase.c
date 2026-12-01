@@ -30,7 +30,7 @@ modded class PlayerBase
 	// In god mode legs don't break (mending them still works).
 	override void SetBrokenLegs(int stateId)
 	{
-		if (stateId == eBrokenLegs.BROKEN_LEGS && !GetAllowDamage())
+		if (Math.AbsInt(stateId) == eBrokenLegs.BROKEN_LEGS && !GetAllowDamage()) // the game breaks them with -BROKEN_LEGS
 			return;
 		super.SetBrokenLegs(stateId);
 	}

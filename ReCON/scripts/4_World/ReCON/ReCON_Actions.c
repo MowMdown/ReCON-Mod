@@ -345,7 +345,19 @@ class ReCON_Actions
 					err = "they can't take another cut";
 				break;
 			case "legs":
-				p.SetBrokenLegs(eBrokenLegs.BROKEN_LEGS);
+				// The game's broken legs: its modifier knocks them prone and
+				// shows the fracture (SetBrokenLegs alone doesn't). Every press
+				// breaks them again (off and on, as COT). The game has one
+				// broken state for both legs; Cure's legs mends them.
+				ModifiersManager mm = p.GetModifiersManager();
+				if (!mm)
+				{
+					err = "their legs can't break";
+					break;
+				}
+				if (mm.IsModifierActive(eModifiers.MDF_BROKEN_LEGS))
+					mm.DeactivateModifier(eModifiers.MDF_BROKEN_LEGS);
+				mm.ActivateModifier(eModifiers.MDF_BROKEN_LEGS);
 				break;
 			case "knockout":
 				p.SetHealth("", "Shock", 0);

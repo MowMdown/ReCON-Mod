@@ -1,7 +1,7 @@
 // ReCON_Raid tells a base's players when someone else destroys or
 // dismantles a part of it. A base is a raised flag pole and every placed
-// object within RADIUS of it; its players are whoever placed those. With
-// raid alerts on (ReCON's reply) each of them online gets a popup, at most
+// object within RADIUS of it; its owner is whoever placed the flag pole.
+// With raid alerts on (ReCON's reply) the owner, if online, gets a popup, at most
 // once per COOLDOWN_MS per flag. A "raid" event goes to ReCON either way.
 class ReCON_Raid
 {
@@ -21,18 +21,14 @@ class ReCON_Raid
 		vector at = base.GetPosition();
 		TerritoryFlag flag = RaisedFlagNear(at);
 
-		// The base's players: the placers around its flag, or with no flag
-		// whoever placed this.
+		// The base's owner: whoever placed its flag pole, or with no flag
+		// whoever placed this. Not other placers nearby, so a griefer's
+		// wall can't make the base "theirs".
 		set<string> owners = new set<string>();
 		if (flag)
 		{
-			vector fp = flag.GetPosition();
-			foreach (EntityAI e : ReCON_PlacedObjects.All())
-			{
-				ItemBase ib = ItemBase.Cast(e);
-				if (ib && ib.m_ReCON_PlacerId != "" && ReCON_PlacedObjects.Shown(e) && vector.Distance(e.GetPosition(), fp) <= RADIUS)
-					owners.Insert(ib.m_ReCON_PlacerId);
-			}
+			if (flag.m_ReCON_PlacerId != "")
+				owners.Insert(flag.m_ReCON_PlacerId);
 		}
 		else if (base.m_ReCON_PlacerId != "")
 			owners.Insert(base.m_ReCON_PlacerId);

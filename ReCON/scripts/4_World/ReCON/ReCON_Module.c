@@ -296,6 +296,10 @@ class ReCON_Module
 		m_WantPlaces = reply.wantPlaces;
 		m_WantTiers = reply.wantTiers;
 		ReCON_Raid.s_On = reply.raidAlerts;
+		if (reply.raidCooldown > 0)
+			ReCON_Raid.s_CooldownMs = reply.raidCooldown * 1000;
+		else
+			ReCON_Raid.s_CooldownMs = 300000;
 		if (m_WantTiers && !m_Tiers)
 			m_Tiers = new ReCON_Tiers();
 		m_WantMission.Clear();

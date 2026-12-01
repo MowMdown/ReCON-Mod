@@ -461,6 +461,7 @@ class ReCON_Reply
 	bool wantPlaces; // send the map's place names
 	bool wantTiers;  // send the loot tier grid from areaflags.map
 	bool raidAlerts; // tell a base's players when it is raided (ReCON_Raid)
+	int raidCooldown; // seconds between one flag's alerts; 0 (an older ReCON) keeps 300
 	int catalogNext; // 1 + the first catalog entry ReCON wants next; 0 none
 	ref array<string> wantMission = new array<string>(); // mission files to send, by name
 	bool spotsSet;   // spotChecks is the new list of spots to check (an empty list clears it)

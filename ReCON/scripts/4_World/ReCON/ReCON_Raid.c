@@ -2,12 +2,13 @@
 // dismantles a part of it. A base is a raised flag pole and every placed
 // object within RADIUS of it; its owner is whoever placed the flag pole.
 // With raid alerts on (ReCON's reply) the owner, if online, gets a popup, at most
-// once per COOLDOWN_MS per flag. A "raid" event goes to ReCON either way.
+// once per s_CooldownMs per flag. A "raid" event goes to ReCON either way.
 class ReCON_Raid
 {
 	static bool s_On;
 	static const float RADIUS = 100;
-	static const int COOLDOWN_MS = 300000;
+	// Ms between one flag's alerts: ReCON's reply sets it (300 s until it does).
+	static int s_CooldownMs = 300000;
 	// When each flag (by persistent ID) last alerted, g_Game.GetTime() ms.
 	protected static ref map<string, int> s_Last;
 
@@ -89,7 +90,7 @@ class ReCON_Raid
 			key = flag.GetID().ToString();
 		int now = g_Game.GetTime();
 		int last;
-		if (s_Last.Find(key, last) && now - last < COOLDOWN_MS)
+		if (s_Last.Find(key, last) && now - last < s_CooldownMs)
 			return false;
 		s_Last.Set(key, now);
 		return true;

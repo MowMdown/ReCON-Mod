@@ -12,12 +12,15 @@
 //                (the server's -BEpath).
 //   intervalMs   how often the mod sends player data and picks up commands
 //                (ReCON can ask for another rate in its reply).
+//   keepDays     how many days the inventories saved at death are kept
+//                ($profile:ReCON/deaths; 0 or less: 7).
 class ReCON_Config
 {
 	string url = "http://127.0.0.1:8080";
 	string password = "";
 	string battlEyePath = "";
 	int intervalMs = 1000;
+	int keepDays = 7;
 
 	static const string DIR = "$profile:ReCON";
 	static const string FILE = "$profile:ReCON/ReCON.json";
@@ -43,6 +46,8 @@ class ReCON_Config
 		}
 		if (cfg.intervalMs < 250)
 			cfg.intervalMs = 250;
+		if (cfg.keepDays <= 0) // a settings file from before keepDays reads 0
+			cfg.keepDays = 7;
 		cfg.url = cfg.url.Trim();
 		if (cfg.url.Length() > 0 && cfg.url.Substring(cfg.url.Length() - 1, 1) != "/")
 			cfg.url = cfg.url + "/";

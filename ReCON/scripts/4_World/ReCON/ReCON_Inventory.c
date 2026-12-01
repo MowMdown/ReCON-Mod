@@ -98,7 +98,10 @@ class ReCON_Inventory
 			it.quantity = ib.GetQuantity();
 			it.quantityMax = ib.GetQuantityMax();
 			if (ib.IsLiquidContainer())
+			{
 				it.unit = "ml";
+				it.liquid = ib.GetLiquidType();
+			}
 		}
 		if (ib)
 			it.wet = ib.GetWet();

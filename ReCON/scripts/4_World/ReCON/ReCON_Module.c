@@ -88,6 +88,7 @@ class ReCON_Module
 		m_Config = ReCON_Config.Load();
 		m_IntervalMs = m_Config.intervalMs;
 		ReCON_DeathSaves.s_KeepDays = m_Config.keepDays;
+		ReCON_Raid.s_CooldownMs = m_Config.raidCooldown * 1000;
 		m_Password = m_Config.RconPassword();
 		if (m_Password == "")
 		{
@@ -299,7 +300,7 @@ class ReCON_Module
 		if (reply.raidCooldown > 0)
 			ReCON_Raid.s_CooldownMs = reply.raidCooldown * 1000;
 		else
-			ReCON_Raid.s_CooldownMs = 300000;
+			ReCON_Raid.s_CooldownMs = m_Config.raidCooldown * 1000; // ReCON has none set: the file's
 		if (m_WantTiers && !m_Tiers)
 			m_Tiers = new ReCON_Tiers();
 		m_WantMission.Clear();

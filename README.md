@@ -94,6 +94,7 @@ work:
     "password": "",
     "battlEyePath": "",
     "intervalMs": 1000,
+    "raidCooldown": 300,
     "keepDays": 7
 }
 ```
@@ -104,6 +105,7 @@ work:
 | `password` | The RCON password. Leave it empty to read `RConPassword` from the `BEServer_x64_active_*.cfg` BattlEye runs from (not `BEServer_x64.cfg`; found from `-BEpath`, the profile's `BattlEye` folder, or `battleye` in the server folder). |
 | `battlEyePath` | The folder BattlEye's config is in, if the mod doesn't find it. |
 | `intervalMs` | How often to send player data and pick up commands, in milliseconds. The minimum is 250. |
+| `raidCooldown` | Seconds between one flag's raid alerts (1 to 86400; 0 or missing: 300). A time set in ReCON's Live Map settings wins over it. |
 | `keepDays` | How many days the inventories saved at death are kept (0 or missing: 7). |
 
 The mod also keeps player data in files of its own under `$profile:ReCON`, sent to ReCON only when it asks: `deaths/` (what each player died with, for **Restore…**), `last_inventory/` (what each player had when last seen) and `item_history/` (the last 5 items put in each slot). Back them up with the server's profile.

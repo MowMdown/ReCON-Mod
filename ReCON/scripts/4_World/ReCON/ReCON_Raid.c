@@ -7,7 +7,7 @@ class ReCON_Raid
 {
 	static bool s_On;
 	static const float RADIUS = 100;
-	// Ms between one flag's alerts: ReCON's reply sets it (300 s until it does).
+	// Ms between one flag's alerts: the mod's raidCooldown setting, or ReCON's reply (300 s until either is read).
 	static int s_CooldownMs = 300000;
 	// When each flag (by persistent ID) last alerted, g_Game.GetTime() ms.
 	protected static ref map<string, int> s_Last;

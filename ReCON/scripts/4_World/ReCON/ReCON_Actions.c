@@ -121,6 +121,8 @@ class ReCON_Actions
 				break;
 			case "teleport":
 				err = Teleport(p, c.x, c.y, c.z);
+				if (err == "" && c.text == "face")
+					Face(p, c.value);
 				break;
 			case "teleportTo":
 				to = ReCON_Players.BySteamId(c.target);
@@ -695,6 +697,13 @@ class ReCON_Actions
 			y = g_Game.SurfaceY(x, z);
 		DeveloperTeleport.SetPlayerPosition(p, Vector(x, y, z));
 		return "";
+	}
+
+	// Face turns them to a compass heading (degrees: 0 north, 90 east).
+	static void Face(PlayerBase p, float heading)
+	{
+		float a = heading * Math.DEG2RAD;
+		DeveloperTeleport.SetPlayerDirection(p, Vector(Math.Sin(a), 0, Math.Cos(a)));
 	}
 
 	static string SetStat(PlayerBase p, string stat, float value)

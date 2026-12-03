@@ -339,7 +339,7 @@ class ReCON_Command
 	string action;
 	string steamId;  // the player it acts on
 	string target;   // teleportTo: the player to go to
-	float x;         // teleport: where (y 0 = ground level)
+	float x;         // teleport: where (y 0 = ground level; text "face": turn to value, a compass heading)
 	float y;
 	float z;
 	string stat;     // set: health | blood | shock | water | energy; spawn: where (ground | inventory | hands)

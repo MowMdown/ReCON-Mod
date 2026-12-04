@@ -148,6 +148,8 @@ class ReCON_Restore
 		{
 			if (attach)
 				e = parent.GetInventory().CreateAttachment(it.type);
+			else if (it.row >= 0 && it.col >= 0)
+				e = parent.GetInventory().CreateEntityInCargoEx(it.type, 0, it.row, it.col, it.flip); // where it was placed
 			if (!e)
 				e = parent.GetInventory().CreateEntityInCargo(it.type);
 		}
@@ -190,5 +192,31 @@ class ReCON_Restore
 		}
 		if (it.wet > 0)
 			ib.SetWet(it.wet);
+		LoadRounds(e, it.ammo);
+	}
+
+	// LoadRounds fills a magazine (to its most) or a gun's internal magazine
+	// with ammo, a round item class (Ammo_556x45Tracer); "" leaves it as is.
+	static void LoadRounds(EntityAI e, string ammo)
+	{
+		if (ammo == "")
+			return;
+		Magazine mag = Magazine.Cast(e);
+		if (mag)
+		{
+			string bullet; // the cartridge type the round item holds (Bullet_556x45)
+			g_Game.ConfigGetText("CfgMagazines " + ammo + " ammo", bullet);
+			if (bullet == "")
+				return;
+			mag.ServerSetAmmoCount(0);
+			int most = mag.GetAmmoMax();
+			for (int i = 0; i < most; i++)
+				mag.ServerStoreCartridge(0, bullet);
+			mag.SetSynchDirty();
+			return;
+		}
+		Weapon_Base gun = Weapon_Base.Cast(e);
+		if (gun && gun.HasInternalMagazine(-1))
+			gun.SpawnAmmo(ammo, WeaponWithAmmoFlags.CHAMBER);
 	}
 };

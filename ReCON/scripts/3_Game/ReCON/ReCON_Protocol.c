@@ -263,8 +263,10 @@ class ReCON_Item
 	string type;         // class name
 	string name;         // display name
 	string slot;         // the slot it is attached in ("Back", "magazine"; "Hands"), "" in cargo
-	int row;             // in cargo: where (-1 when attached)
+	int row;             // in cargo: where (-1 when attached; giving it: -1 is anywhere free)
 	int col;
+	bool flip;           // in cargo: turned (width and height swapped)
+	string ammo;         // giving a magazine or a gun with an internal magazine: the rounds to fill it with (Ammo_556x45Tracer); "" its default
 	float quantity;      // stack, rounds, ml...; quantityMax 0 when it has none
 	float quantityMax;
 	string unit;         // "rounds", "ml" or ""

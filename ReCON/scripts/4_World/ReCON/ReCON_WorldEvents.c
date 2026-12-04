@@ -18,6 +18,17 @@ class ReCON_WorldEvents
 			s_All.Remove(i);
 	}
 
+	// Areas is every effect area there is now (gas zones and the like).
+	static void Areas(array<EffectArea> out)
+	{
+		foreach (EntityAI e : s_All)
+		{
+			EffectArea a = EffectArea.Cast(e);
+			if (a)
+				out.Insert(a);
+		}
+	}
+
 	static void Read(array<ref ReCON_WorldEvent> list)
 	{
 		foreach (EntityAI e : s_All)
@@ -39,6 +50,7 @@ class ReCON_WorldEvents
 				w.kind = "area";
 			if (area)
 				w.radius = area.m_Radius;
+			w.tag = ReCON_GasZones.TagOf(e);
 			list.Insert(w);
 		}
 	}

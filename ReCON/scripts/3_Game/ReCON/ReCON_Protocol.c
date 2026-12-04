@@ -127,6 +127,7 @@ class ReCON_WorldEvent
 	string type;     // class name
 	string kind;     // crash | gas | area
 	float x;
+	float y;         // metres above (+) or below (-) the ground (a gas zone's centre: the gas reaches 30 m above, 10 m below)
 	float z;
 	float radius;    // an area's, in metres (0 for a crash)
 	string tag;      // a gas zone ReCON placed: ReCON's tag for it ("" otherwise)
@@ -333,7 +334,8 @@ class ReCON_Command
 	// curse (text: bleed | legs | knockout).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
 	// broadcast (title, text, seconds: to everyone) | cleanup |
-	// gasZone (text: ReCON's tag, x, z: where, value: radius in metres) | gasZoneRemove (text: the tag).
+	// gasZone (text: ReCON's tag, x, z: where, y: metres above (+) or below (-) the ground, 0 = on it, -30 to 100,
+	// value: radius in metres) | gasZoneRemove (text: the tag).
 	// Reading a player's files (steamId: whose, online or not): itemHistory
 	// (the result's history) | deathSave (text: the save's id; the result's
 	// save) | lastInventory (the result's inventory and at).

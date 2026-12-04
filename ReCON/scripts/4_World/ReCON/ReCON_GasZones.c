@@ -40,14 +40,20 @@ class ReCON_GasZones
 			ReCON_Log.Info("gas: removed " + n + " of DayZ's static gas zones");
 	}
 
-	// Place makes zone tag at x, z (on the ground) with radius metres;
-	// "" when done, else why not. A tag already placed is replaced.
-	static string Place(string tag, float x, float z, float radius)
+	// Place makes zone tag at x, z with radius metres; "" when done, else
+	// why not. y raises (positive) or lowers (negative, below the ground) its
+	// centre that many metres from the ground there, where the terrain needs
+	// it; 0 is on the ground, -30 (lower, no gas would reach the ground) to
+	// 100. The gas reaches 30 m above its centre and 10 m
+	// below. A tag already placed is replaced.
+	static string Place(string tag, float x, float y, float z, float radius)
 	{
 		if (tag == "")
 			return "no zone tag";
 		if (radius < 10 || radius > 2000)
 			return "radius must be 10 to 2000 m";
+		if (y < -30 || y > 100)
+			return "height must be -30 to 100 m from the ground";
 		Remove(tag);
 
 		EffectAreaParams p = new EffectAreaParams();
@@ -68,8 +74,11 @@ class ReCON_GasZones
 		p.m_ParamTinyPartId = ParticleList.GetParticleID("graphics/particles/contaminated_area_gas_around_tiny");
 		p.m_ParamPpeRequesterType = "PPERequester_ContaminatedAreaTint";
 
-		vector pos = Vector(x, g_Game.SurfaceRoadY(x, z), z);
-		EffectArea zone = EffectArea.Cast(g_Game.CreateObjectEx("ContaminatedArea_Static", pos, ECE_PLACE_ON_SURFACE));
+		int flags = ECE_PLACE_ON_SURFACE;
+		if (y != 0)
+			flags = ECE_NONE; // ECE_PLACE_ON_SURFACE would put it back on the ground
+		vector pos = Vector(x, g_Game.SurfaceRoadY(x, z) + y, z);
+		EffectArea zone = EffectArea.Cast(g_Game.CreateObjectEx("ContaminatedArea_Static", pos, flags));
 		if (!zone)
 			return "the gas zone could not be made";
 		zone.SetupZoneData(p);

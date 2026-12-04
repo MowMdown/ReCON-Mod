@@ -39,12 +39,12 @@ class ReCON_Actions
 		if (c.action == "gasZone" || c.action == "gasZoneRemove")
 		{
 			if (c.action == "gasZone")
-				r.error = ReCON_GasZones.Place(c.text, c.x, c.z, c.value);
+				r.error = ReCON_GasZones.Place(c.text, c.x, c.y, c.z, c.value);
 			else
 				r.error = ReCON_GasZones.Remove(c.text);
 			r.ok = r.error == "";
 			r.entity = c.text;
-			ReCON_Log.Info(c.action + " " + c.text + " at " + c.x + ", " + c.z + " (" + c.value + " m): " + ResultText(r));
+			ReCON_Log.Info(c.action + " " + c.text + " at " + c.x + ", " + c.y + ", " + c.z + " (" + c.value + " m): " + ResultText(r));
 			return r;
 		}
 		if (c.action == "broadcast")

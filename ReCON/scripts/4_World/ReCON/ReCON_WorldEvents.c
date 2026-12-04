@@ -40,6 +40,7 @@ class ReCON_WorldEvents
 			w.type = e.GetType();
 			vector pos = e.GetPosition();
 			w.x = pos[0];
+			w.y = pos[1] - g_Game.SurfaceRoadY(pos[0], pos[2]); // from the ground, as gasZone takes it
 			w.z = pos[2];
 			EffectArea area = EffectArea.Cast(e);
 			if (CrashBase.Cast(e))

@@ -19,13 +19,13 @@ class ReCON_WorldEvents
 	}
 
 	// Areas is every effect area there is now (gas zones and the like).
-	static void Areas(array<EffectArea> out)
+	static void Areas(array<EffectArea> list)
 	{
 		foreach (EntityAI e : s_All)
 		{
 			EffectArea a = EffectArea.Cast(e);
 			if (a)
-				out.Insert(a);
+				list.Insert(a);
 		}
 	}
 

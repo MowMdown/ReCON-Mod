@@ -6,7 +6,7 @@
 class ReCON_Catalog
 {
 	// PAGE is how many entries go in one sync.
-	static const int PAGE = 1000;
+	static const int PAGE = 250; // entries carry their fit rules
 
 	static void Read(array<ref ReCON_CatalogItem> list)
 	{
@@ -33,7 +33,100 @@ class ReCON_Catalog
 			it.type = type;
 			g_Game.ConfigGetText(path + " displayName", it.name);
 			it.kind = kind;
+			Rules(path, section, kind, it);
 			list.Insert(it);
+		}
+	}
+
+	// Rules reads what fits where for an item (kind from KindOf): its slots,
+	// attachment slots, inside grid and size; a weapon's magazines, what it
+	// chambers and how many; a magazine's or ammo's rounds and count.
+	protected static void Rules(string path, string section, string kind, ReCON_CatalogItem it)
+	{
+		if (kind == "vehicle" || kind == "animal" || kind == "infected")
+			return;
+		it.slots = Texts(path + " inventorySlot");
+		it.att = Texts(path + " attachments");
+		it.size = Ints(path + " itemSize", 2);
+		TIntArray cargo = Ints(path + " itemsCargoSize", 2);
+		if (cargo && cargo[0] > 0 && cargo[1] > 0)
+			it.cargo = cargo;
+		if (section == "CfgWeapons")
+		{
+			it.mags = Texts(path + " magazines");
+			it.chamber = Texts(path + " chamberableFrom");
+			it.cap = g_Game.ConfigGetInt(path + " chamberSize");
+		}
+		else if (section == "CfgMagazines")
+		{
+			it.cap = g_Game.ConfigGetInt(path + " count");
+			if (kind == "magazine")
+				it.ammo = Texts(path + " ammoItems");
+		}
+	}
+
+	// Texts is a config entry's strings (one string counts as a list of
+	// one), leaving out empty ones; null when there are none.
+	protected static TStringArray Texts(string path)
+	{
+		if (!g_Game.ConfigIsExisting(path))
+			return null;
+		TStringArray raw = new TStringArray();
+		if (g_Game.ConfigGetType(path) == CT_ARRAY)
+		{
+			g_Game.ConfigGetTextArray(path, raw);
+		}
+		else
+		{
+			string one;
+			g_Game.ConfigGetText(path, one);
+			raw.Insert(one);
+		}
+		TStringArray found = new TStringArray();
+		foreach (string t : raw)
+		{
+			if (t != "")
+				found.Insert(t);
+		}
+		if (found.Count() == 0)
+			return null;
+		return found;
+	}
+
+	// Ints is a config entry's first n numbers; null when it has fewer.
+	protected static TIntArray Ints(string path, int n)
+	{
+		if (!g_Game.ConfigIsExisting(path))
+			return null;
+		TIntArray raw = new TIntArray();
+		g_Game.ConfigGetIntArray(path, raw);
+		if (raw.Count() < n)
+			return null;
+		TIntArray nums = new TIntArray();
+		for (int i = 0; i < n; i++)
+			nums.Insert(raw[i]);
+		return found;
+	}
+
+	// Slots reads every inventory slot's name and name in the game
+	// (CfgSlots: class Slot_X { name = "X"; displayName = "#STR_..."; }).
+	// A label still starting with # or $ wasn't translated: ReCON makes one.
+	static void Slots(array<ref ReCON_SlotName> list)
+	{
+		int n = g_Game.ConfigGetChildrenCount("CfgSlots");
+		for (int i = 0; i < n; i++)
+		{
+			string cls;
+			if (!g_Game.ConfigGetChildName("CfgSlots", i, cls))
+				continue;
+			ReCON_SlotName sn = new ReCON_SlotName();
+			g_Game.ConfigGetText("CfgSlots " + cls + " name", sn.name);
+			if (sn.name == "")
+				continue;
+			g_Game.ConfigGetText("CfgSlots " + cls + " displayName", sn.label);
+			if (sn.label.IndexOf("#") == 0)
+				sn.label = Widget.TranslateString(sn.label); // a string table id (#STR_...)
+			list.Insert(sn);
 		}
 	}
 

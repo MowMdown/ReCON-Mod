@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.9";
+	string mod = "1.1.0";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -27,6 +27,8 @@ class ReCON_Sync
 	int catalogTotal;
 	int catalogAt;
 	ref array<ref ReCON_CatalogItem> catalog = new array<ref ReCON_CatalogItem>();
+	// Every inventory slot's name, sent with the catalog's first page.
+	ref array<ref ReCON_SlotName> slots;
 	// Every vehicle on the server, sent every few seconds (vehiclesSent
 	// says this sync has them).
 	bool vehiclesSent;
@@ -185,6 +187,23 @@ class ReCON_CatalogItem
 	string type;  // class name
 	string name;  // display name
 	string kind;  // weapon | magazine | ammo | clothing | vehicle | animal | item
+	// What fits where (null when it has none), read from the item's config
+	// (ReCON_Catalog.Rules); not for vehicles, animals or infected.
+	ref TStringArray slots;   // inventorySlot[]: the slots it can go in
+	ref TStringArray att;     // attachments[]: the slots it has
+	ref TIntArray cargo;      // itemsCargoSize[]: its inside grid, columns, rows
+	ref TIntArray size;       // itemSize[]: width, height (upright)
+	ref TStringArray mags;    // a weapon's magazines[]
+	ref TStringArray chamber; // a weapon's chamberableFrom[]: rounds (and clips) it loads directly
+	int cap;                  // a weapon's chamberSize; a magazine's or ammo's count
+	ref TStringArray ammo;    // a magazine's ammoItems[]: the rounds it holds
+};
+
+// ReCON_SlotName is an inventory slot and its name in the game (CfgSlots).
+class ReCON_SlotName
+{
+	string name;
+	string label;
 };
 
 class ReCON_PlayerState

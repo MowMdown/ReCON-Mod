@@ -44,6 +44,8 @@ class ReCON_Catalog
 		switch (section)
 		{
 			case "CfgWeapons":
+				if (Unfinished(type))
+					return "";
 				return "weapon";
 			case "CfgMagazines":
 				if (g_Game.IsKindOf(type, "Ammunition_Base"))
@@ -63,6 +65,26 @@ class ReCON_Catalog
 				return "item";
 		}
 		return "";
+	}
+
+	// Unfinished says whether the weapon type has no script class of its
+	// own (or a scripted parent's) and so would be made as a bare
+	// Weapon_Base: no state machine and no damage data, so it can't be
+	// fired, saved or read (vanilla's RPG7 is one: config only).
+	static bool Unfinished(string type)
+	{
+		string name = type;
+		string path = "CfgWeapons " + type;
+		for (int depth = 0; depth < 32; depth++)
+		{
+			typename t = name.ToType();
+			if (t)
+				return t == Weapon_Base || t == Weapon;
+			if (!g_Game.ConfigGetBaseName(path, name) || name == "")
+				return false;
+			path = "CfgWeapons " + name;
+		}
+		return false;
 	}
 
 	// Spawnable says whether type is a public item class (ReCON checks it is

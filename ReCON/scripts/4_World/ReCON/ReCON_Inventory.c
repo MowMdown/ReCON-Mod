@@ -80,9 +80,14 @@ class ReCON_Inventory
 		it.name = e.GetDisplayName();
 		it.row = -1;
 		it.col = -1;
-		it.health = e.GetHealth("", "Health");
-		it.healthMax = e.GetMaxHealth("", "Health");
-		it.healthLevel = e.GetHealthLevel("");
+		// An item with no damage data (an unfinished class, like vanilla's
+		// RPG7) errors on every health call: leave it at 0 of 0.
+		if (e.HasDamageSystem())
+		{
+			it.health = e.GetHealth("", "Health");
+			it.healthMax = e.GetMaxHealth("", "Health");
+			it.healthLevel = e.GetHealthLevel("");
+		}
 		it.temperature = e.GetTemperature();
 
 		Magazine mag = Magazine.Cast(e);

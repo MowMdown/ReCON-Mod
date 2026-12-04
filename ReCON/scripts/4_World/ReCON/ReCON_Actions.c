@@ -579,6 +579,8 @@ class ReCON_Actions
 			default:
 				return "no such condition";
 		}
+		if (!item.HasDamageSystem())
+			return "that item has no condition";
 		item.SetHealth("", "", item.GetMaxHealth("", "") * frac);
 		return "";
 	}

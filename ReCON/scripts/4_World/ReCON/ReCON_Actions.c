@@ -166,6 +166,9 @@ class ReCON_Actions
 			case "restore":
 				err = ReCON_Restore.Run(p, c.items, c.condition, c.clear);
 				break;
+			case "equip":
+				err = ReCON_Equip.Run(p, c.text, c.stat, c.target.ToInt(), c.ammo);
+				break;
 			case "restoreDeath":
 				err = ReCON_DeathSaves.Restore(p, c.text, c.ids, restored);
 				r.count = restored;

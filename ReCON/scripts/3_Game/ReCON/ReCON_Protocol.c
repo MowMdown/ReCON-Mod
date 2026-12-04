@@ -352,7 +352,8 @@ class ReCON_Command
 	// condition (text: the item's id, value: 0 pristine to 4 ruined) |
 	// god | aiIgnore | freeze (value 1 on, 0 off) |
 	// cure (text: bleeding | legs | unconscious | restrained | illness, value: the illness's eAgents bit) |
-	// curse (text: bleed | legs | knockout).
+	// curse (text: bleed | legs | knockout) |
+	// equip (text: the class; stat: the slot, "" = inside; target: the item it goes on or in, by id, "" or "0" = the player; ammo).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
 	// broadcast (title, text, seconds: to everyone) | cleanup |
 	// gasZone (text: ReCON's tag, x, z: where, y: metres above (+) or below (-) the ground, 0 = on it, -30 to 100,
@@ -370,6 +371,7 @@ class ReCON_Command
 	string stat;     // set: health | blood | shock | water | energy; spawn: where (ground | inventory | hands)
 	float value;
 	string text;     // message
+	string ammo;     // equip: the rounds to fill a magazine (or internal magazine) with (Ammo_556x45Tracer); "" its default
 	string replace;     // spawn: a vehicle (persistent ID) to delete once the new one exists, crew put out first
 	string replaceType; // ...and its class: deleted only if both match
 	ref array<ref ReCON_Item> items; // restore: the items to give back (in the inventory's shape)

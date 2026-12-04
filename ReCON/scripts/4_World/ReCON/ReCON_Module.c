@@ -297,6 +297,7 @@ class ReCON_Module
 		m_WantPlaces = reply.wantPlaces;
 		m_WantTiers = reply.wantTiers;
 		ReCON_Raid.s_On = reply.raidAlerts;
+		ReCON_GasZones.SetStockOff(reply.gasStockOff);
 		if (reply.raidCooldown > 0)
 			ReCON_Raid.s_CooldownMs = reply.raidCooldown * 1000;
 		else

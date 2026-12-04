@@ -170,9 +170,10 @@ class ReCON_Restore
 
 	protected static void Apply(EntityAI e, ReCON_Item it)
 	{
-		if (s_Health >= 0)
+		bool damage = e.HasDamageSystem(); // none on an unfinished class
+		if (damage && s_Health >= 0)
 			e.SetHealth("", "", e.GetMaxHealth("", "") * s_Health);
-		else if (it.healthMax > 0)
+		else if (damage && it.healthMax > 0)
 			e.SetHealth("", "", it.health);
 		ItemBase ib = ItemBase.Cast(e);
 		if (!ib)

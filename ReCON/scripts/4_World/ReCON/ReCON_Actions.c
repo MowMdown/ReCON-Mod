@@ -36,6 +36,17 @@ class ReCON_Actions
 			ReCON_Log.Info(c.action + " " + c.text + ": " + ResultText(r));
 			return r;
 		}
+		if (c.action == "gasZone" || c.action == "gasZoneRemove")
+		{
+			if (c.action == "gasZone")
+				r.error = ReCON_GasZones.Place(c.text, c.x, c.y, c.z, c.value);
+			else
+				r.error = ReCON_GasZones.Remove(c.text);
+			r.ok = r.error == "";
+			r.entity = c.text;
+			ReCON_Log.Info(c.action + " " + c.text + " at " + c.x + ", " + c.y + ", " + c.z + " (" + c.value + " m): " + ResultText(r));
+			return r;
+		}
 		if (c.action == "broadcast")
 		{
 			r.count = Broadcast(c.title, c.text, c.seconds);
@@ -568,6 +579,8 @@ class ReCON_Actions
 			default:
 				return "no such condition";
 		}
+		if (!item.HasDamageSystem())
+			return "that item has no condition";
 		item.SetHealth("", "", item.GetMaxHealth("", "") * frac);
 		return "";
 	}

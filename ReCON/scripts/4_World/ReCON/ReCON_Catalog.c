@@ -105,7 +105,7 @@ class ReCON_Catalog
 		TIntArray nums = new TIntArray();
 		for (int i = 0; i < n; i++)
 			nums.Insert(raw[i]);
-		return found;
+		return nums;
 	}
 
 	// Slots reads every inventory slot's name and name in the game

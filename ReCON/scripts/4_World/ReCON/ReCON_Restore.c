@@ -1,7 +1,7 @@
 // ReCON_Restore gives a player back items ReCON saved when they died (the
 // ones the admin picked): each with its attachments and contents, its
 // condition, quantity (rounds for a magazine) and wetness. Clothing and
-// gear go into their slot if it's free, else anywhere free in their
+// gear go into their slot if it's free (what was held, into empty hands), else anywhere free in their
 // inventory, else on the ground at their feet; attachments onto their parent
 // and contents into their container. A class the server doesn't have is
 // skipped and named in the result.
@@ -153,7 +153,12 @@ class ReCON_Restore
 			if (!e)
 				e = parent.GetInventory().CreateEntityInCargo(it.type);
 		}
-		else if (it.slot != "" && it.slot != "Hands")
+		else if (it.slot == "Hands")
+		{
+			if (!p.GetItemInHands())
+				e = p.GetHumanInventory().CreateInHands(it.type);
+		}
+		else if (it.slot != "")
 		{
 			e = p.GetInventory().CreateAttachment(it.type);
 		}

@@ -10,6 +10,7 @@ class ReCON_EquipLater
 	EntityAI parent;
 	string type;
 	int slot;
+	bool hands; // into the player's hands, not slot
 	string ammo;
 };
 
@@ -18,7 +19,7 @@ class ReCON_Equip
 	protected static ref array<ref ReCON_EquipLater> s_Later = new array<ref ReCON_EquipLater>();
 
 	// Run puts type on p: in slot (a slot name; "" = inside) of the item
-	// with id parentId (0 = p themselves).
+	// with id parentId (0 = p themselves; slot "Hands": into their hands).
 	static string Run(PlayerBase p, string type, string slot, int parentId, string ammo)
 	{
 		if (!ReCON_Catalog.Spawnable(type))
@@ -40,6 +41,8 @@ class ReCON_Equip
 			Fill(inside, ammo);
 			return "";
 		}
+		if (slot == "Hands" && parentId == 0)
+			return ToHands(p, type, ammo);
 		int id = InventorySlots.GetSlotIdFromString(slot);
 		if (id == InventorySlots.INVALID)
 			return "no slot " + slot;
@@ -63,6 +66,35 @@ class ReCON_Equip
 			}
 		}
 		return Attach(parent, type, id, slot, ammo);
+	}
+
+	// ToHands puts type in p's hands; what they held is dropped at their feet
+	// (deleted if the game won't drop it, the new one made once they're free).
+	protected static string ToHands(PlayerBase p, string type, string ammo)
+	{
+		EntityAI old = p.GetItemInHands();
+		if (old)
+		{
+			p.ServerDropEntity(old);
+			if (p.GetItemInHands() == old)
+			{
+				old.Delete();
+				ReCON_EquipLater later = new ReCON_EquipLater();
+				later.player = p;
+				later.parent = p;
+				later.type = type;
+				later.hands = true;
+				later.ammo = ammo;
+				s_Later.Insert(later);
+				g_Game.GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(ReCON_Equip.RunLater, 500, false);
+				return "";
+			}
+		}
+		EntityAI e = p.GetHumanInventory().CreateInHands(type);
+		if (!e)
+			return "the game couldn't put " + type + " in their hands";
+		Fill(e, ammo);
+		return "";
 	}
 
 	protected static string Attach(EntityAI parent, string type, int id, string slot, string ammo)
@@ -91,7 +123,11 @@ class ReCON_Equip
 		{
 			if (!d.player || !d.player.IsAlive() || !d.parent)
 				continue;
-			string err = Attach(d.parent, d.type, d.slot, InventorySlots.GetSlotName(d.slot), d.ammo);
+			string err;
+			if (d.hands)
+				err = ToHands(d.player, d.type, d.ammo);
+			else
+				err = Attach(d.parent, d.type, d.slot, InventorySlots.GetSlotName(d.slot), d.ammo);
 			if (err != "")
 				ReCON_Log.Info("equip: " + err);
 		}

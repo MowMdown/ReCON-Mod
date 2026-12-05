@@ -36,6 +36,17 @@ class ReCON_Actions
 			ReCON_Log.Info(c.action + " " + c.text + ": " + ResultText(r));
 			return r;
 		}
+		if (c.action == "gasZone" || c.action == "gasZoneRemove")
+		{
+			if (c.action == "gasZone")
+				r.error = ReCON_GasZones.Place(c.text, c.x, c.y, c.z, c.value);
+			else
+				r.error = ReCON_GasZones.Remove(c.text);
+			r.ok = r.error == "";
+			r.entity = c.text;
+			ReCON_Log.Info(c.action + " " + c.text + " at " + c.x + ", " + c.y + ", " + c.z + " (" + c.value + " m): " + ResultText(r));
+			return r;
+		}
 		if (c.action == "broadcast")
 		{
 			r.count = Broadcast(c.title, c.text, c.seconds);
@@ -121,6 +132,8 @@ class ReCON_Actions
 				break;
 			case "teleport":
 				err = Teleport(p, c.x, c.y, c.z);
+				if (err == "" && c.text == "face")
+					Face(p, c.value);
 				break;
 			case "teleportTo":
 				to = ReCON_Players.BySteamId(c.target);
@@ -566,6 +579,8 @@ class ReCON_Actions
 			default:
 				return "no such condition";
 		}
+		if (!item.HasDamageSystem())
+			return "that item has no condition";
 		item.SetHealth("", "", item.GetMaxHealth("", "") * frac);
 		return "";
 	}
@@ -695,6 +710,13 @@ class ReCON_Actions
 			y = g_Game.SurfaceY(x, z);
 		DeveloperTeleport.SetPlayerPosition(p, Vector(x, y, z));
 		return "";
+	}
+
+	// Face turns them to a compass heading (degrees: 0 north, 90 east).
+	static void Face(PlayerBase p, float heading)
+	{
+		float a = heading * Math.DEG2RAD;
+		DeveloperTeleport.SetPlayerDirection(p, Vector(Math.Sin(a), 0, Math.Cos(a)));
 	}
 
 	static string SetStat(PlayerBase p, string stat, float value)

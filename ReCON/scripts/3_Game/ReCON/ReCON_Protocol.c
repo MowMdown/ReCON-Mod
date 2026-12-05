@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.7";
+	string mod = "1.0.9";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -127,8 +127,10 @@ class ReCON_WorldEvent
 	string type;     // class name
 	string kind;     // crash | gas | area
 	float x;
+	float y;         // metres above (+) or below (-) the ground (a gas zone's centre: the gas reaches 30 m above, 10 m below)
 	float z;
 	float radius;    // an area's, in metres (0 for a crash)
+	string tag;      // a gas zone ReCON placed: ReCON's tag for it ("" otherwise)
 };
 
 // ReCON_TierGrid is the loot tiers read from areaflags.map (ReCON_Tiers):
@@ -331,7 +333,9 @@ class ReCON_Command
 	// cure (text: bleeding | legs | unconscious | restrained | illness, value: the illness's eAgents bit) |
 	// curse (text: bleed | legs | knockout).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
-	// broadcast (title, text, seconds: to everyone) | cleanup.
+	// broadcast (title, text, seconds: to everyone) | cleanup |
+	// gasZone (text: ReCON's tag, x, z: where, y: metres above (+) or below (-) the ground, 0 = on it, -30 to 100,
+	// value: radius in metres) | gasZoneRemove (text: the tag).
 	// Reading a player's files (steamId: whose, online or not): itemHistory
 	// (the result's history) | deathSave (text: the save's id; the result's
 	// save) | lastInventory (the result's inventory and at).
@@ -339,7 +343,7 @@ class ReCON_Command
 	string action;
 	string steamId;  // the player it acts on
 	string target;   // teleportTo: the player to go to
-	float x;         // teleport: where (y 0 = ground level)
+	float x;         // teleport: where (y 0 = ground level; text "face": turn to value, a compass heading)
 	float y;
 	float z;
 	string stat;     // set: health | blood | shock | water | energy; spawn: where (ground | inventory | hands)
@@ -461,6 +465,8 @@ class ReCON_Reply
 	bool wantPlaces; // send the map's place names
 	bool wantTiers;  // send the loot tier grid from areaflags.map
 	bool raidAlerts; // tell a base's players when it is raided (ReCON_Raid)
+	int raidCooldown; // seconds between one flag's alerts; 0 (not set, or an older ReCON) uses the mod's raidCooldown
+	bool gasStockOff; // remove DayZ's static gas zones (cfgeffectarea.json) while true (ReCON_GasZones)
 	int catalogNext; // 1 + the first catalog entry ReCON wants next; 0 none
 	ref array<string> wantMission = new array<string>(); // mission files to send, by name
 	bool spotsSet;   // spotChecks is the new list of spots to check (an empty list clears it)

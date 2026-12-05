@@ -12,6 +12,8 @@
 //                (the server's -BEpath).
 //   intervalMs   how often the mod sends player data and picks up commands
 //                (ReCON can ask for another rate in its reply).
+//   raidCooldown seconds between one flag's raid alerts (1 to 86400; 0 or less:
+//                300). ReCON's Live Map can set its own, which then wins.
 //   keepDays     how many days the inventories saved at death are kept
 //                ($profile:ReCON/deaths; 0 or less: 7).
 class ReCON_Config
@@ -20,6 +22,7 @@ class ReCON_Config
 	string password = "";
 	string battlEyePath = "";
 	int intervalMs = 1000;
+	int raidCooldown = 300;
 	int keepDays = 7;
 
 	static const string DIR = "$profile:ReCON";
@@ -46,6 +49,10 @@ class ReCON_Config
 		}
 		if (cfg.intervalMs < 250)
 			cfg.intervalMs = 250;
+		if (cfg.raidCooldown <= 0) // a settings file from before raidCooldown reads 0
+			cfg.raidCooldown = 300;
+		if (cfg.raidCooldown > 86400)
+			cfg.raidCooldown = 86400;
 		if (cfg.keepDays <= 0) // a settings file from before keepDays reads 0
 			cfg.keepDays = 7;
 		cfg.url = cfg.url.Trim();

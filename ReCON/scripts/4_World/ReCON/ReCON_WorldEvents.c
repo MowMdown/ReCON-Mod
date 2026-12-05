@@ -18,6 +18,17 @@ class ReCON_WorldEvents
 			s_All.Remove(i);
 	}
 
+	// Areas is every effect area there is now (gas zones and the like).
+	static void Areas(array<EffectArea> list)
+	{
+		foreach (EntityAI e : s_All)
+		{
+			EffectArea a = EffectArea.Cast(e);
+			if (a)
+				list.Insert(a);
+		}
+	}
+
 	static void Read(array<ref ReCON_WorldEvent> list)
 	{
 		foreach (EntityAI e : s_All)
@@ -29,6 +40,7 @@ class ReCON_WorldEvents
 			w.type = e.GetType();
 			vector pos = e.GetPosition();
 			w.x = pos[0];
+			w.y = pos[1] - g_Game.SurfaceRoadY(pos[0], pos[2]); // from the ground, as gasZone takes it
 			w.z = pos[2];
 			EffectArea area = EffectArea.Cast(e);
 			if (CrashBase.Cast(e))
@@ -39,6 +51,7 @@ class ReCON_WorldEvents
 				w.kind = "area";
 			if (area)
 				w.radius = area.m_Radius;
+			w.tag = ReCON_GasZones.TagOf(e);
 			list.Insert(w);
 		}
 	}

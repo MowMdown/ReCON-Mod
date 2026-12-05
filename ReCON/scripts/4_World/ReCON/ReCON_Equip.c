@@ -67,7 +67,12 @@ class ReCON_Equip
 
 	protected static string Attach(EntityAI parent, string type, int id, string slot, string ammo)
 	{
-		EntityAI e = parent.GetInventory().CreateAttachmentEx(type, id);
+		EntityAI e;
+		Weapon_Base gun = Weapon_Base.Cast(parent);
+		if (gun && id == InventorySlots.GetSlotIdFromString("magazine"))
+			e = gun.SpawnAttachedMagazine(type, WeaponWithAmmoFlags.CHAMBER); // as the game loads a gun: a round chambered too
+		else
+			e = parent.GetInventory().CreateAttachmentEx(type, id);
 		if (!e)
 			return "the game wouldn't put " + type + " in " + slot;
 		Fill(e, ammo);

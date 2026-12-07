@@ -1,5 +1,5 @@
 // ReCON_ItemHistory keeps, for each player, the last KEEP items put in each
-// of their slots (all but Hands), newest first, in a file of its own:
+// of their slots (the hands too), newest first, in a file of its own:
 // $profile:ReCON/item_history/<SteamID64>.json. An online player's history
 // is held in memory and written within SAVE_EVERY seconds of a change, and
 // when they leave. ReCON reads it with the itemHistory command.
@@ -80,7 +80,7 @@ class ReCON_ItemHistory
 	// once the game first saves it), nor without an identity yet.
 	static void OnAttached(PlayerBase p, EntityAI item, string slot)
 	{
-		if (!p || !item || slot == "" || slot == "Hands")
+		if (!p || !item || slot == "")
 			return;
 		PlayerIdentity who = p.GetIdentity();
 		if (!who)

@@ -59,6 +59,7 @@ class ReCON_Module
 	// Every item the server can spawn (read once), and 1 + the entry ReCON
 	// wants next (0: it has them all).
 	protected ref array<ref ReCON_CatalogItem> m_Catalog = new array<ref ReCON_CatalogItem>();
+	protected ref array<ref ReCON_SlotName> m_Slots = new array<ref ReCON_SlotName>();
 	protected int m_CatalogNext;
 
 	static const int MAX_QUEUED = 200;
@@ -110,6 +111,7 @@ class ReCON_Module
 		m_Callback = new ReCON_Callback(this);
 		m_Json = new JsonSerializer();
 		ReCON_Catalog.Read(m_Catalog);
+		ReCON_Catalog.Slots(m_Slots);
 		ReCON_Log.Info(m_Catalog.Count().ToString() + " items can be spawned");
 		m_Enabled = true;
 		ReCON_Log.Info("sending player data to " + m_Config.url + " every " + m_IntervalMs + " ms");
@@ -244,6 +246,8 @@ class ReCON_Module
 		if (m_CatalogNext > 0)
 		{
 			sync.catalogAt = m_CatalogNext - 1;
+			if (sync.catalogAt == 0)
+				sync.slots = m_Slots;
 			for (int i = sync.catalogAt; i < m_Catalog.Count() && i < sync.catalogAt + ReCON_Catalog.PAGE; i++)
 				sync.catalog.Insert(m_Catalog[i]);
 		}

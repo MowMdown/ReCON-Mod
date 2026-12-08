@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.0.9";
+	string mod = "1.1.2";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -27,6 +27,8 @@ class ReCON_Sync
 	int catalogTotal;
 	int catalogAt;
 	ref array<ref ReCON_CatalogItem> catalog = new array<ref ReCON_CatalogItem>();
+	// Every inventory slot's name, sent with the catalog's first page.
+	ref array<ref ReCON_SlotName> slots;
 	// Every vehicle on the server, sent every few seconds (vehiclesSent
 	// says this sync has them).
 	bool vehiclesSent;
@@ -185,6 +187,23 @@ class ReCON_CatalogItem
 	string type;  // class name
 	string name;  // display name
 	string kind;  // weapon | magazine | ammo | clothing | vehicle | animal | item
+	// What fits where (null when it has none), read from the item's config
+	// (ReCON_Catalog.Rules); not for vehicles, animals or infected.
+	ref TStringArray slots;   // inventorySlot[]: the slots it can go in
+	ref TStringArray att;     // attachments[]: the slots it has
+	ref TIntArray cargo;      // itemsCargoSize[]: its inside grid, columns, rows
+	ref TIntArray size;       // itemSize[]: width, height (upright)
+	ref TStringArray mags;    // a weapon's magazines[]
+	ref TStringArray chamber; // a weapon's chamberableFrom[]: rounds (and clips) it loads directly
+	int cap;                  // a weapon's chamberSize; a magazine's or ammo's count
+	ref TStringArray ammo;    // a magazine's ammoItems[]: the rounds it holds
+};
+
+// ReCON_SlotName is an inventory slot and its name in the game (CfgSlots).
+class ReCON_SlotName
+{
+	string name;
+	string label;
 };
 
 class ReCON_PlayerState
@@ -244,8 +263,10 @@ class ReCON_Item
 	string type;         // class name
 	string name;         // display name
 	string slot;         // the slot it is attached in ("Back", "magazine"; "Hands"), "" in cargo
-	int row;             // in cargo: where (-1 when attached)
+	int row;             // in cargo: where (-1 when attached; giving it: -1 is anywhere free)
 	int col;
+	bool flip;           // in cargo: turned (width and height swapped)
+	string ammo;         // giving a magazine or a gun with an internal magazine: the rounds to fill it with (Ammo_556x45Tracer); "" its default
 	float quantity;      // stack, rounds, ml...; quantityMax 0 when it has none
 	float quantityMax;
 	string unit;         // "rounds", "ml" or ""
@@ -331,7 +352,8 @@ class ReCON_Command
 	// condition (text: the item's id, value: 0 pristine to 4 ruined) |
 	// god | aiIgnore | freeze (value 1 on, 0 off) |
 	// cure (text: bleeding | legs | unconscious | restrained | illness, value: the illness's eAgents bit) |
-	// curse (text: bleed | legs | knockout).
+	// curse (text: bleed | legs | knockout) |
+	// equip (text: the class; stat: the slot, "" = inside; target: the item it goes on or in, by id, "" or "0" = the player; ammo).
 	// On the world: weather | weatherMode | storm | rainThresholds | date | freezeTime |
 	// broadcast (title, text, seconds: to everyone) | cleanup |
 	// gasZone (text: ReCON's tag, x, z: where, y: metres above (+) or below (-) the ground, 0 = on it, -30 to 100,
@@ -349,6 +371,7 @@ class ReCON_Command
 	string stat;     // set: health | blood | shock | water | energy; spawn: where (ground | inventory | hands)
 	float value;
 	string text;     // message
+	string ammo;     // equip: the rounds to fill a magazine (or internal magazine) with (Ammo_556x45Tracer); "" its default
 	string replace;     // spawn: a vehicle (persistent ID) to delete once the new one exists, crew put out first
 	string replaceType; // ...and its class: deleted only if both match
 	ref array<ref ReCON_Item> items; // restore: the items to give back (in the inventory's shape)

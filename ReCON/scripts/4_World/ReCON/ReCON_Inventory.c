@@ -67,6 +67,9 @@ class ReCON_Inventory
 			cargo.GetItemRowCol(i, row, col);
 			it.row = row;
 			it.col = col;
+			InventoryLocation il = new InventoryLocation();
+			if (e.GetInventory().GetCurrentInventoryLocation(il))
+				it.flip = il.GetFlip();
 			list.Insert(it);
 		}
 	}

@@ -189,13 +189,17 @@ class ReCON_Catalog
 	static bool Unfinished(string type)
 	{
 		typename t = ScriptType("CfgWeapons", type);
-		return t && (t == Weapon_Base || t == Weapon);
+		if (!t)
+			return false;
+		return t == Weapon_Base || t == Weapon;
 	}
 
 	// ScriptType is the script class a config class is made as: its own,
-	// or its nearest scripted parent's; null when there is none.
+	// or its nearest scripted parent's; unset (false) when there is none.
+	// Enforce won't return null as a typename, so it returns an unset one.
 	protected static typename ScriptType(string section, string type)
 	{
+		typename none;
 		string name = type;
 		string path = section + " " + type;
 		for (int depth = 0; depth < 32; depth++)
@@ -204,10 +208,10 @@ class ReCON_Catalog
 			if (t)
 				return t;
 			if (!g_Game.ConfigGetBaseName(path, name) || name == "")
-				return null;
+				return none;
 			path = section + " " + name;
 		}
-		return null;
+		return none;
 	}
 
 	// Spawnable says whether type is a public item class (ReCON checks it is

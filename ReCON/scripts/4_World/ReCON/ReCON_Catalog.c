@@ -155,9 +155,31 @@ class ReCON_Catalog
 					return "";
 				if (g_Game.IsKindOf(type, "Clothing"))
 					return "clothing";
-				return "item";
+				return ItemKind(type);
 		}
 		return "";
+	}
+
+	// ItemKind files a CfgVehicles item by its script class: boxed rounds
+	// (AmmoBox_*, not the empty AmmoBox case) count as ammo.
+	protected static string ItemKind(string type)
+	{
+		typename t = ScriptType("CfgVehicles", type);
+		if (!t)
+			return "item";
+		if (t.IsInherited(Box_Base) && type.IndexOf("AmmoBox_") == 0)
+			return "ammo";
+		if (t.IsInherited(Edible_Base))
+			return "food";
+		if (t.IsInherited(ToolBase))
+			return "tool";
+		if (t.IsInherited(ExplosivesBase))
+			return "explosive";
+		if (t.IsInherited(BaseBuildingBase) || t.IsInherited(TentBase))
+			return "building";
+		if (t.IsInherited(Container_Base))
+			return "container";
+		return "item";
 	}
 
 	// Unfinished says whether the weapon type has no script class of its
@@ -166,18 +188,26 @@ class ReCON_Catalog
 	// fired, saved or read (vanilla's RPG7 is one: config only).
 	static bool Unfinished(string type)
 	{
+		typename t = ScriptType("CfgWeapons", type);
+		return t && (t == Weapon_Base || t == Weapon);
+	}
+
+	// ScriptType is the script class a config class is made as: its own,
+	// or its nearest scripted parent's; null when there is none.
+	protected static typename ScriptType(string section, string type)
+	{
 		string name = type;
-		string path = "CfgWeapons " + type;
+		string path = section + " " + type;
 		for (int depth = 0; depth < 32; depth++)
 		{
 			typename t = name.ToType();
 			if (t)
-				return t == Weapon_Base || t == Weapon;
+				return t;
 			if (!g_Game.ConfigGetBaseName(path, name) || name == "")
-				return false;
-			path = "CfgWeapons " + name;
+				return null;
+			path = section + " " + name;
 		}
-		return false;
+		return null;
 	}
 
 	// Spawnable says whether type is a public item class (ReCON checks it is

@@ -9,7 +9,7 @@ const int RECON_PROTOCOL = 1;
 class ReCON_Sync
 {
 	int v = RECON_PROTOCOL;
-	string mod = "1.1.2";
+	string mod = "1.1.3";
 	string key;      // the RCON password
 	string world;    // "chernarusplus"
 	int year;        // the in-game date and time
@@ -186,7 +186,7 @@ class ReCON_CatalogItem
 {
 	string type;  // class name
 	string name;  // display name
-	string kind;  // weapon | magazine | ammo | clothing | vehicle | animal | item
+	string kind;  // weapon | magazine | ammo | clothing | food | tool | explosive | building | container | vehicle | animal | infected | item
 	// What fits where (null when it has none), read from the item's config
 	// (ReCON_Catalog.Rules); not for vehicles, animals or infected.
 	ref TStringArray slots;   // inventorySlot[]: the slots it can go in

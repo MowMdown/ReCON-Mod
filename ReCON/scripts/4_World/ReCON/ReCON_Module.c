@@ -521,11 +521,12 @@ class ReCON_Module
 		m_LastHit = e;
 		m_LastHitSource = source;
 		m_LastHitAt = now;
-		Queue(e);
+		QueueEvent(e);
 	}
 
-	// Queue adds an event for the next sync.
-	void Queue(ReCON_Event e)
+	// QueueEvent adds an event for the next sync. It isn't called Queue, as another
+	// mod's Queue would be called instead (VPPAdminTools).
+	void QueueEvent(ReCON_Event e)
 	{
 		if (!m_Enabled)
 			return;

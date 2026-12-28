@@ -77,7 +77,7 @@ class ReCON_Raid
 				ev.told.Insert(id);
 			}
 		}
-		recon.Queue(ev);
+		recon.QueueEvent(ev);
 	}
 
 	// Due says whether the flag may alert now, and if so starts its cooldown.

@@ -524,8 +524,8 @@ class ReCON_Module
 		QueueEvent(e);
 	}
 
-	// QueueEvent adds an event for the next sync. It isn't called Queue, as another
-	// mod's Queue would be called instead (VPPAdminTools).
+	// QueueEvent adds an event for the next sync. It isn't called Queue, as
+	// Dabs Framework has a class with that name, which would be used instead.
 	void QueueEvent(ReCON_Event e)
 	{
 		if (!m_Enabled)

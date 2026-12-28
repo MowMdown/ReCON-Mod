@@ -18,7 +18,7 @@ class ReCON_ItemHistory
 		return ReCON_Config.DIR + "/item_history";
 	}
 
-	static string File(string steamId)
+	static string HistoryPath(string steamId)
 	{
 		return Dir() + "/" + steamId + ".json";
 	}
@@ -40,7 +40,7 @@ class ReCON_ItemHistory
 	// Load reads a player's file (null: none, or it can't be read).
 	protected static ReCON_HistoryFile Load(string steamId)
 	{
-		string file = File(steamId);
+		string file = HistoryPath(steamId);
 		if (!FileExist(file))
 			return null;
 		ReCON_HistoryFile f = new ReCON_HistoryFile();
@@ -157,8 +157,8 @@ class ReCON_ItemHistory
 		if (!FileExist(Dir()))
 			MakeDirectory(Dir());
 		string err;
-		if (!JsonFileLoader<ReCON_HistoryFile>.SaveFile(File(steamId), f, err))
-			ReCON_Log.Info("couldn't write " + File(steamId) + ": " + err);
+		if (!JsonFileLoader<ReCON_HistoryFile>.SaveFile(HistoryPath(steamId), f, err))
+			ReCON_Log.Info("couldn't write " + HistoryPath(steamId) + ": " + err);
 	}
 
 	// Read puts a player's history in into (online: what is in memory, so

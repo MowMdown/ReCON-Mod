@@ -392,6 +392,13 @@ class ReCON_Module
 	{
 		if (!m_Enabled)
 			return;
+		string botName = "eAIBase"; // DayZ Expansion's AI, a PlayerBase too
+		typename bot = botName.ToType();
+		if (bot)
+		{
+			if (victim.IsInherited(bot))
+				return;
+		}
 		ReCON_Event e = new ReCON_Event();
 		e.type = "kill";
 		e.at = (int)m_SinceStart;

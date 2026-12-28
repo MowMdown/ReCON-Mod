@@ -8,6 +8,9 @@
 class ReCON_PlacedObjects
 {
 	protected static ref array<EntityAI> s_All;
+	// The player placing something right now, for what a kit creates (a flag
+	// pole, a wall): the game tells only the kit who placed it.
+	static Man s_Placing;
 
 	// All is every object kept; made on first use (a static initializer
 	// may not have run yet, e.g. on a fresh world).
@@ -41,6 +44,7 @@ class ReCON_PlacedObjects
 	// Tick keeps ReCON_PlacerStore's file up to date.
 	static void Tick(float dt)
 	{
+		s_Placing = null; // left set if a mod's placing script failed
 		ReCON_PlacerStore.Tick(dt);
 	}
 
@@ -165,6 +169,22 @@ modded class ItemBase
 		super.EEInit();
 		if (BaseBuildingBase.Cast(this) || TentBase.Cast(this))
 			ReCON_PlacedObjects.Add(this);
+		if (ReCON_PlacedObjects.s_Placing)
+			ReCON_SetPlacer(ReCON_PlacedObjects.s_Placing);
+	}
+
+	void ReCON_SetPlacer(Man player)
+	{
+		if (!g_Game.IsDedicatedServer())
+			return;
+		if (player && player.GetIdentity())
+		{
+			m_ReCON_Placer = player.GetIdentity().GetName();
+			m_ReCON_PlacerId = player.GetIdentity().GetPlainId();
+		}
+		m_ReCON_PlacedAt = ReCON_PlacedObjects.Now();
+		ReCON_PlacedObjects.Add(this);
+		ReCON_PlacerStore.Changed();
 	}
 
 	override void EEDelete(EntityAI parent)
@@ -180,17 +200,7 @@ modded class ItemBase
 	override void OnPlacementComplete(Man player, vector position = "0 0 0", vector orientation = "0 0 0")
 	{
 		super.OnPlacementComplete(player, position, orientation);
-		if (!g_Game.IsDedicatedServer())
-			return;
-		PlayerBase pb = PlayerBase.Cast(player);
-		if (pb && pb.GetIdentity())
-		{
-			m_ReCON_Placer = pb.GetIdentity().GetName();
-			m_ReCON_PlacerId = pb.GetIdentity().GetPlainId();
-		}
-		m_ReCON_PlacedAt = ReCON_PlacedObjects.Now();
-		ReCON_PlacedObjects.Add(this);
-		ReCON_PlacerStore.Changed();
+		ReCON_SetPlacer(player);
 	}
 
 #ifdef CF_MODSTORAGE
@@ -231,6 +241,16 @@ modded class ItemBase
 		super.EEOnAfterLoad();
 		if (g_Game.IsDedicatedServer() && ReCON_PlacerStore.Apply(this))
 			ReCON_PlacedObjects.Add(this);
+	}
+};
+
+modded class ActionDeployBase
+{
+	override void OnFinishProgressServer(ActionData action_data)
+	{
+		ReCON_PlacedObjects.s_Placing = action_data.m_Player;
+		super.OnFinishProgressServer(action_data);
+		ReCON_PlacedObjects.s_Placing = null;
 	}
 };
 
